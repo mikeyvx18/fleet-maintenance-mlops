@@ -548,3 +548,22 @@ remain available in the course repository.
 
 The original red and green CI runs remain linked above
 as historical development and validation evidence.
+
+### Dedicated Repository Fresh-Clone Verification
+
+Verified on December 12, 2026, from a fresh GitHub clone.
+
+| Verification | Result |
+|---|---|
+| Pipeline stages | 14/14 passed |
+| Pipeline execution time | 87.98 seconds |
+| Automated tests | 24/24 passed |
+| Test execution time | 4.35 seconds |
+| Champion model | Logistic Regression |
+| Test recall | 83.24% |
+| Test ROC-AUC | 0.8057 |
+| MLflow registered version | 1 |
+
+Verification reused the previously validated Python 3.11
+environment and original local copies of the course datasets.
+Three nonfatal dependency deprecation warnings were observed.
