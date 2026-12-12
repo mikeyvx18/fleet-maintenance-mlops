@@ -23,7 +23,7 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-The `final` tag identifies the submitted implementation (`bb666d9`). Dependencies are pinned in [requirements.txt](requirements.txt).
+The `final` tag identifies the version intended for grading. Dependencies are pinned in [requirements.txt](requirements.txt).
 
 ### 1.2 Obtain the course data
 
@@ -325,4 +325,4 @@ See the [model card](docs/MODEL_CARD.md) and [threat model](docs/threat_model.md
 
 ChatGPT assisted with implementation, debugging, repository organization, testing and documentation. The project owner is responsible for reviewing the work, executing the verification runs and explaining the submitted system.
 
-The project was originally developed in [mikeyvx18/mlops-course](https://github.com/mikeyvx18/mikeyvx18-mlops-course), then migrated from commit `a0aa44d` into this focused repository. Historical development and CI evidence remain available there. The submitted tag `final` points to `bb666d9`.
+The project was originally developed in [mikeyvx18/mlops-course](https://github.com/mikeyvx18/mikeyvx18-mlops-course), then migrated from commit `a0aa44d` into this focused repository. Historical development and CI evidence remain available there. The implementation was verified at commit `bb666d9`. Subsequent changes improve documentation only.
