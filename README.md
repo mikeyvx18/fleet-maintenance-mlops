@@ -20,6 +20,22 @@ intended as a maintenance screening tool.
 - Serve predictions through a secured FastAPI application.
 - Automate API testing through GitHub Actions.
 
+## Core Requirements and Grading Evidence
+
+| # | Requirement | Implementation and Evidence | Status |
+|---|---|---|---|
+| 1 | Reproducible repository | [Requirements](requirements.txt), run-from-scratch instructions | Verified |
+| 2 | Data ingestion | [Ingestion](fleet/ingest.py) | Implemented |
+| 3 | Shared preprocessing | [Training](fleet/train_models.py), [Serving](fleet/api.py) | Implemented |
+| 4 | Validation and data versioning | [DVC snapshots](dataset_versions/), [Rollback evidence](reports/validation/dataset_rollback.json) | Verified |
+| 5 | Evaluation and promotion | [Paired comparison](reports/validation/paired_bootstrap_comparison.csv), [Rules](rules.yaml) | Implemented; historical rule timing limitation |
+| 6 | Model serving | [FastAPI](fleet/api.py), [Serving benchmark](reports/serving_latency_comparison.json) | Verified |
+| 7 | Tests and CI | [Tests](tests/), [CI workflow](.github/workflows/fleet-project-ci.yml) | 24 tests passed |
+| 8 | Orchestrated pipeline | [Pipeline](scripts/run_pipeline.py) | 14/14 stages passed |
+| 9 | Drift and decisions | [Monitoring](fleet/monitoring.py), [Monthly evidence](reports/monthly_monitoring.json) | Retrospective monitoring; no monthly retraining |
+| 10 | Model card and threat model | [Model card](docs/MODEL_CARD.md), [Threat model](docs/threat_model.md) | Documented |
+| Extra | Load test and latency budget | [Load test results](reports/load_test_results.json) | 800 successful requests |
+
 ## Repository Structure
 
 | Directory | Purpose |
@@ -32,18 +48,7 @@ intended as a maintenance screening tool.
 | examples/ | Example API requests |
 | dataset_versions/ | DVC dataset version metadata |
 | .github/workflows/ | Automated CI workflows |
-| project/ | Official course handouts and local dataset location |
-| labs/ | Original MLOps course laboratory work |
-
-## Installation
-
-Python 3.11 is required.
-
-\`\`\`bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-\`\`\`
+| project/ | Local dataset location and environment example |
 
 ## Dataset
 
@@ -172,26 +177,26 @@ The pipeline stops on failure and protects existing deployments.
 
 Expected result: 24 passed.
 
-### Fresh-Clone Verification Results
+### Dedicated Repository Fresh-Clone Verification
 
-Verified on December 12, 2026, using Python 3.11.16 on Linux.
+Verified on December 12, 2026, from a fresh GitHub clone.
 
 | Verification | Result |
 |---|---|
-| Dependency installation | Successful |
-| Dependency compatibility | No broken requirements |
-| Dataset version verification | Passed |
-| End-to-end pipeline | 14/14 stages completed |
-| Pipeline execution time | 76.96 seconds |
+| Pipeline stages | 14/14 passed |
+| Pipeline execution time | 87.98 seconds |
 | Automated tests | 24/24 passed |
-| Test execution time | 2.65 seconds |
-| MLflow registration | Successful |
-| Model metrics | Reproduced |
+| Test execution time | 4.35 seconds |
+| Champion model | Logistic Regression |
+| Test recall | 83.24% |
+| Test ROC-AUC | 0.8057 |
+| MLflow registered version | 1 |
 
-Dependencies were installed in an independent environment.
-The corrected pipeline was then executed in a second clean
-clone using that environment and the original course datasets.
-The local MLflow registry was rebuilt from scratch.
+Verification reused the previously validated Python 3.11
+environment and original local copies of the course datasets.
+Three nonfatal dependency deprecation warnings were observed.
+
+The pinned dependencies were previously installed and checked in an independent Python 3.11 environment.
 
 ## Dataset Versioning and Rollback
 
@@ -246,6 +251,7 @@ Evidence:
 
 - [Model selection](reports/validation/model_selection.json)
 - [Paired comparison](reports/validation/paired_bootstrap_comparison.csv)
+- [Bootstrap metadata](reports/validation/paired_bootstrap_metadata.json)
 - [Challenger decisions](reports/challenger_comparison.json)
 - [Promotion rules](rules.yaml)
 
@@ -342,6 +348,35 @@ register a synthetic MLflow model and execute all 24 tests.
 The CI workflow does not require the original course dataset.
 Synthetic CI artifacts test API functionality rather than
 actual model performance.
+
+### Historical CI Evidence
+
+The Fleet MLOps CI workflow runs data validation,
+model, preprocessing, API and security tests.
+
+| CI Run | Result | Evidence |
+|---|---|---|
+| Green | 24 tests passed | [Successful CI run](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49019424032) |
+| Red | 1 failed, 24 passed | [Invalid batch rejection](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49020999486/job/150782352192) |
+
+The red run was a controlled validation demonstration
+on the isolated fleet-validation-demo branch.
+A synthetic telemetry batch deliberately omitted the
+required km_today column. The ingestion system raised
+DataValidationError and CI exited with code 1.
+
+The demonstration test is not included in the working
+project branch. No original datasets were modified.
+
+### Dedicated Repository CI Verification
+
+- [Successful CI run — dedicated repository](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions/runs/49025872390)
+- Commit: `e239db7`
+- Status: Passed
+- Duration: 1 minute 12 seconds
+
+The original red and green CI runs remain linked above
+as historical development and validation evidence.
 
 ## Monthly Monitoring and Decisions
 
@@ -445,85 +480,12 @@ the matching FLEET_API_KEY in the benchmark terminal.
 These measurements represent short local tests,
 not guaranteed sustained production capacity.
 
-## Model Evaluation Evidence
-
-- [Model selection](reports/validation/model_selection.json)
-- [Paired bootstrap comparison](reports/validation/paired_bootstrap_comparison.csv)
-- [Bootstrap metadata](reports/validation/paired_bootstrap_metadata.json)
-- [Final test metrics](reports/validation/final_test_metrics.json)
-
-Logistic Regression is the approved champion.
-
 ## AI Assistance Disclosure
 
 ChatGPT was used to assist with implementation, debugging,
 repository organization, testing and documentation.
 The project owner is responsible for understanding,
 reviewing and verifying the submitted work.
-
-## Original Course Repository Information
-
-# MLOps Course — Materials Template
-
-This is the **template repository** for the MLOps course. Each student clicks
-**"Use this template"** on this repo's GitHub page to create their own
-independent copy (with a clean history) — that copy is where you'll do all of
-your work this semester. See the Week 1 Lab Student Handout for the full
-step-by-step walkthrough of cloning and configuring your copy.
-
-## How this repo is used
-
-- **New weekly lab starter files** are added to this repo (`MLOps-class/mlops-course-material`)
-  before each lab session.
-- Your personal copy has this repo configured as a remote named `upstream`
-  (set up in the Week 1 lab). To pull each new week's starter files into your
-  own repo:
-
-  ```
-  git fetch upstream
-  git merge upstream/main
-  ```
-
-- You do your actual lab work on a branch, then open a pull request into your
-  own `main` branch — the same PR workflow practiced (twice) in Week 1.
-
-## Repo structure
-
-| Path | Purpose |
-|---|---|
-| `README.md` | This file — course overview and setup instructions |
-| `environment/requirements.txt` | Pinned Python dependencies for the course |
-| `docker/` | Dockerfile & docker-compose.yml — used starting Week 8 |
-| `labs/week01-setup … week16-capstone/` | One folder per week — starter files plus your work |
-| `src/` | Shared code you build up across the semester |
-| `data/` | Local datasets — gitignored; DVC-tracked starting Week 5 |
-| `.github/workflows/` | CI/CD pipelines — added in Week 10 |
-| `.gitignore`, `.env.example` | Standard repo hygiene files |
-
-## Getting started
-
-Follow the **Week 1 Lab Student Handout** — it covers dev environment setup
-(Python 3.11 + venv), Git/GitHub configuration, and cloning your copy of this
-repo, in order, step by step.
-
-## GitHub Actions CI Evidence
-
-The Fleet MLOps CI workflow runs data validation,
-model, preprocessing, API and security tests.
-
-| CI Run | Result | Evidence |
-|---|---|---|
-| Green | 24 tests passed | [Successful CI run](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49019424032) |
-| Red | 1 failed, 24 passed | [Invalid batch rejection](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49020999486/job/150782352192) |
-
-The red run was a controlled validation demonstration
-on the isolated fleet-validation-demo branch.
-A synthetic telemetry batch deliberately omitted the
-required km_today column. The ingestion system raised
-DataValidationError and CI exited with code 1.
-
-The demonstration test is not included in the working
-project branch. No original datasets were modified.
 
 ## Project Development History
 
@@ -538,32 +500,3 @@ https://github.com/mikeyvx18/mikeyvx18-mlops-course
 The implementation was migrated from commit `a0aa44d`.
 Original development history and historical CI evidence
 remain available in the course repository.
-
-### Dedicated Repository CI Verification
-
-- [Successful CI run — dedicated repository](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions/runs/49025872390)
-- Commit: `e239db7`
-- Status: Passed
-- Duration: 1 minute 12 seconds
-
-The original red and green CI runs remain linked above
-as historical development and validation evidence.
-
-### Dedicated Repository Fresh-Clone Verification
-
-Verified on December 12, 2026, from a fresh GitHub clone.
-
-| Verification | Result |
-|---|---|
-| Pipeline stages | 14/14 passed |
-| Pipeline execution time | 87.98 seconds |
-| Automated tests | 24/24 passed |
-| Test execution time | 4.35 seconds |
-| Champion model | Logistic Regression |
-| Test recall | 83.24% |
-| Test ROC-AUC | 0.8057 |
-| MLflow registered version | 1 |
-
-Verification reused the previously validated Python 3.11
-environment and original local copies of the course datasets.
-Three nonfatal dependency deprecation warnings were observed.
