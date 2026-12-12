@@ -1,0 +1,18 @@
+{
+    "odometer_km": 176000.0,
+    "km_today": 95.0,
+    "engine_hours_today": 8.5,
+    "idle_min": 45.0,
+    "avg_speed_kmh": 42.0,
+    "harsh_brake_count": 2,
+    "harsh_accel_count": 1,
+    "max_engine_temp_c": 98.0,
+    "min_oil_pressure_kpa": 210.0,
+    "min_battery_v": 12.2,
+    "min_tire_pressure_kpa": 230.0,
+    "fuel_l_per_100km": 18.5,
+    "active_fault_codes": 1,
+    "cargo_load_pct": 65.0,
+    "ambient_temp_c": 22.0,
+    "service_age_days": 75.0
+}

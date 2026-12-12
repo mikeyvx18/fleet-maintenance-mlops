@@ -1,0 +1,6 @@
+outs:
+- md5: 641abf72e757ca3e69d6187dabcefcf3.dir
+  size: 6600549
+  nfiles: 27
+  hash: md5
+  path: full_v2

@@ -1,0 +1,20 @@
+{
+    "status": "success",
+    "data_used": "validation",
+    "test_data_used": false,
+    "selection_method": "maximum_validation_f1_with_minimum_recall_constraint",
+    "minimum_recall": 0.7,
+    "models_analyzed": [
+        "logistic_regression",
+        "random_forest",
+        "hist_gradient_boosting"
+    ],
+    "validation_rows": 6709,
+    "positive_validation_rows": 935,
+    "negative_validation_rows": 5774,
+    "outputs": [
+        "threshold_analysis_all.csv",
+        "threshold_analysis_best.csv",
+        "recall_constrained_comparison.csv"
+    ]
+}

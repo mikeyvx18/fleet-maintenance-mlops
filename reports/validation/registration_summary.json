@@ -1,0 +1,30 @@
+{
+    "registered_model_name": "FleetMaintenanceModel",
+    "model_version": "2",
+    "candidate_model": "logistic_regression",
+    "threshold": 0.5010293000922861,
+    "features": [
+        "odometer_km",
+        "km_today",
+        "engine_hours_today",
+        "idle_min",
+        "avg_speed_kmh",
+        "harsh_brake_count",
+        "harsh_accel_count",
+        "max_engine_temp_c",
+        "min_oil_pressure_kpa",
+        "min_battery_v",
+        "min_tire_pressure_kpa",
+        "fuel_l_per_100km",
+        "active_fault_codes",
+        "cargo_load_pct",
+        "ambient_temp_c",
+        "service_age_days"
+    ],
+    "selection_dataset": "validation",
+    "selection_objective": "maximize F1 subject to recall >= 0.70",
+    "minimum_recall_requirement": 0.7,
+    "test_data_used_for_selection": false,
+    "mlflow_run_id": "5db9bb07fc4e429e9bfa51fc9950beee",
+    "model_uri": "models:/FleetMaintenanceModel/2"
+}

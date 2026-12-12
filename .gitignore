@@ -1,0 +1,81 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables
+.env
+
+# Existing course data (DVC)
+data/*
+!data/README.md
+
+# Final project raw fleet dataset
+project/data/
+
+# OS / editor cruft
+.DS_Store
+.vscode/
+*.swp
+
+# MLflow / experiment tracking local artifacts
+mlruns/
+wandb/
+mlflow.db
+
+# Fleet MLOps generated artifacts
+project/artifacts/backup_*/
+project/artifacts/models/*
+!project/artifacts/models/logistic_regression.joblib
+project/artifacts/processed/
+project/artifacts/splits/
+
+# Reorganized Fleet project: local data and runtime files
+project/logs/
+logs/
+artifacts/processed/
+artifacts/splits/
+artifacts/backup_*/
+artifacts/models/*
+!artifacts/models/logistic_regression.joblib
+
+# Local DVC configuration (machine-specific remote)
+.dvc/config
+
+# Individual vehicle-level prediction outputs
+project/artifacts/reports/final_test_predictions.csv
+project/artifacts/reports/validation_predictions.csv
+artifacts/reports/final_test_predictions.csv
+artifacts/reports/validation_predictions.csv
+
+# Machine-specific deployment and benchmark outputs
+project/artifacts/reports/deployment_config.json
+project/artifacts/reports/serving_latency_comparison.json
+artifacts/reports/serving_latency_comparison.json
+
+# Legacy Fleet implementation retained locally only
+/project/src/
+/project/tests/
+/project/docs/MODEL_CARD.md
+/project/run_ingestion.py
+/project/requirements.txt
+
+/project/artifacts/
+
+/project/logs/
+/project/README.md
+
+# Local generated Fleet artifacts
+/artifacts/
+/mlruns/
+/logs/
+
+# Local backup and superseded evaluation report
+/.gitignore.before_project_artifact_rules
+/reports/final_test_metrics.json

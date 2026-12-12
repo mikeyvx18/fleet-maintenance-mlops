@@ -1,0 +1,40 @@
+{
+    "status": "success",
+    "random_state": 42,
+    "target": "target_unplanned_repair_14d",
+    "training_rows": 34221,
+    "validation_rows": 6709,
+    "feature_count": 16,
+    "features": [
+        "odometer_km",
+        "km_today",
+        "engine_hours_today",
+        "idle_min",
+        "avg_speed_kmh",
+        "harsh_brake_count",
+        "harsh_accel_count",
+        "max_engine_temp_c",
+        "min_oil_pressure_kpa",
+        "min_battery_v",
+        "min_tire_pressure_kpa",
+        "fuel_l_per_100km",
+        "active_fault_codes",
+        "cargo_load_pct",
+        "ambient_temp_c",
+        "service_age_days"
+    ],
+    "excluded_columns": [
+        "date",
+        "target_unplanned_repair_14d",
+        "vehicle_id"
+    ],
+    "threshold_used_for_initial_comparison": 0.5,
+    "model_selection_metric": "average_precision",
+    "test_data_used": false,
+    "models_trained": [
+        "dummy_baseline",
+        "logistic_regression",
+        "random_forest",
+        "hist_gradient_boosting"
+    ]
+}

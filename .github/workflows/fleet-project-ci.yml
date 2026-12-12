@@ -1,0 +1,131 @@
+name: Fleet MLOps Project CI
+
+on:
+  push:
+    paths:
+      - "fleet/**"
+      - "tests/**"
+      - "scripts/**"
+      - "project/**"
+      - "requirements.txt"
+      - "rules.yaml"
+      - ".github/workflows/fleet-project-ci.yml"
+  pull_request:
+    paths:
+      - "fleet/**"
+      - "tests/**"
+      - "scripts/**"
+      - "project/**"
+      - "requirements.txt"
+      - "rules.yaml"
+      - ".github/workflows/fleet-project-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install project dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Create synthetic CI test artifacts
+        run: |
+          python - <<'PY'
+          import json
+          import mlflow
+          import mlflow.sklearn
+          import pandas as pd
+          from pathlib import Path
+          from sklearn.pipeline import make_pipeline
+          from sklearn.impute import SimpleImputer
+          from sklearn.linear_model import LogisticRegression
+
+          features = [
+              "odometer_km", "km_today",
+              "engine_hours_today", "idle_min",
+              "avg_speed_kmh", "harsh_brake_count",
+              "harsh_accel_count", "max_engine_temp_c",
+              "min_oil_pressure_kpa", "min_battery_v",
+              "min_tire_pressure_kpa", "fuel_l_per_100km",
+              "active_fault_codes", "cargo_load_pct",
+              "ambient_temp_c", "service_age_days"
+          ]
+
+          X = pd.DataFrame(
+              [[1]*16, [2]*16, [3]*16, [4]*16],
+              columns=features
+          )
+          y = [0, 0, 1, 1]
+
+          model = make_pipeline(
+              SimpleImputer(strategy="median"),
+              LogisticRegression(max_iter=1000)
+          )
+          model.fit(X, y)
+
+          Path("artifacts/models").mkdir(
+              parents=True, exist_ok=True
+          )
+          Path("artifacts/reports").mkdir(
+              parents=True, exist_ok=True
+          )
+
+          tracking_uri = Path("mlruns").resolve().as_uri()
+
+          mlflow.set_tracking_uri(tracking_uri)
+          mlflow.set_registry_uri(tracking_uri)
+          mlflow.set_experiment("fleet-ci-tests")
+
+          with mlflow.start_run() as run:
+              mlflow.sklearn.log_model(
+                  sk_model=model,
+                  artifact_path="model",
+                  registered_model_name="FleetMaintenanceModel"
+              )
+              run_id = run.info.run_id
+
+          client = mlflow.tracking.MlflowClient()
+
+          versions = client.search_model_versions(
+              "name='FleetMaintenanceModel'"
+          )
+
+          version = next(
+              v for v in versions if v.run_id == run_id
+          )
+
+          client.set_registered_model_alias(
+              "FleetMaintenanceModel",
+              "champion",
+              version.version
+          )
+
+          config = {
+              "registered_model_name": "FleetMaintenanceModel",
+              "model_version": str(version.version),
+              "threshold": 0.5,
+              "features": features
+          }
+
+          Path(
+              "artifacts/reports/deployment_config.json"
+          ).write_text(json.dumps(config, indent=2))
+
+          print("Synthetic CI artifacts created.")
+          PY
+
+      - name: Run all Fleet project tests
+        env:
+          FLEET_API_KEY: test-only-fleet-key
+        run: python -m pytest tests/ -v

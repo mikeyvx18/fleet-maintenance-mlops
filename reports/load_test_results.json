@@ -1,0 +1,70 @@
+{
+  "timestamp_utc": "2026-12-12T20:27:35.119807+00:00",
+  "latency_budget_p95_ms": 100,
+  "allowed_failed_requests": 0,
+  "server_workers_required": 1,
+  "measurement": "Local concurrent HTTP requests",
+  "results": [
+    {
+      "concurrent_clients": 1,
+      "requests": 160,
+      "successful_requests": 160,
+      "failed_requests": 0,
+      "median_latency_ms": 9.805601500374905,
+      "p95_latency_ms": 15.966697549902165,
+      "requests_per_second": 94.97856703853837,
+      "latency_budget_met": true
+    },
+    {
+      "concurrent_clients": 2,
+      "requests": 160,
+      "successful_requests": 160,
+      "failed_requests": 0,
+      "median_latency_ms": 21.59313099946303,
+      "p95_latency_ms": 33.19130649988438,
+      "requests_per_second": 87.08431916065483,
+      "latency_budget_met": true
+    },
+    {
+      "concurrent_clients": 4,
+      "requests": 160,
+      "successful_requests": 160,
+      "failed_requests": 0,
+      "median_latency_ms": 35.1567959996828,
+      "p95_latency_ms": 47.75849075103906,
+      "requests_per_second": 113.39224840683616,
+      "latency_budget_met": true
+    },
+    {
+      "concurrent_clients": 8,
+      "requests": 160,
+      "successful_requests": 160,
+      "failed_requests": 0,
+      "median_latency_ms": 62.67885150100483,
+      "p95_latency_ms": 87.99401090009269,
+      "requests_per_second": 123.44573268150735,
+      "latency_budget_met": true
+    },
+    {
+      "concurrent_clients": 16,
+      "requests": 160,
+      "successful_requests": 160,
+      "failed_requests": 0,
+      "median_latency_ms": 118.38186399927508,
+      "p95_latency_ms": 159.91201844935858,
+      "requests_per_second": 129.72039788980786,
+      "latency_budget_met": false
+    }
+  ],
+  "highest_observed_throughput_within_budget": {
+    "concurrent_clients": 8,
+    "requests": 160,
+    "successful_requests": 160,
+    "failed_requests": 0,
+    "median_latency_ms": 62.67885150100483,
+    "p95_latency_ms": 87.99401090009269,
+    "requests_per_second": 123.44573268150735,
+    "latency_budget_met": true
+  },
+  "limitation": "Short local load test, not sustained production capacity."
+}

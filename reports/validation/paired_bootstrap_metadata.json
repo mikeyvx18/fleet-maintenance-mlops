@@ -1,0 +1,47 @@
+{
+    "status": "success",
+    "comparison_method": "paired_vehicle_cluster_bootstrap",
+    "bootstrap_replicates_requested": 2000,
+    "bootstrap_replicates_valid": 2000,
+    "bootstrap_replicates_skipped": 0,
+    "minimum_valid_replicates_required": 100,
+    "random_state": 42,
+    "validation_rows": 6709,
+    "unique_vehicles": 200,
+    "target_positive_rate": 0.1393650320465047,
+    "thresholds": {
+        "dummy_baseline": 0.5,
+        "logistic_regression": 0.5010293000922861,
+        "random_forest": 0.3065140717639051,
+        "hist_gradient_boosting": 0.1079724822978828
+    },
+    "minimum_recall_requirement": 0.7,
+    "observed_validation_metrics": {
+        "dummy_baseline": {
+            "average_precision": 0.1393650320465047,
+            "f1": 0.0
+        },
+        "logistic_regression": {
+            "average_precision": 0.33019272483665507,
+            "f1": 0.3781009409751925
+        },
+        "random_forest": {
+            "average_precision": 0.3170526369065799,
+            "f1": 0.37237066515065376
+        },
+        "hist_gradient_boosting": {
+            "average_precision": 0.33592702881177505,
+            "f1": 0.37672018348623854
+        }
+    },
+    "test_data_used": false,
+    "same_vehicle_resamples_for_all_models": true,
+    "confidence_interval": "percentile 95 percent",
+    "limitations": [
+        "Bootstrap resamples vehicles as clusters.",
+        "Shared time-related shocks are not fully modeled.",
+        "Thresholds were selected on the same validation dataset.",
+        "Results are validation comparisons, not independent test confirmation.",
+        "Confidence intervals do not account for threshold-selection uncertainty."
+    ]
+}

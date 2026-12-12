@@ -1,0 +1,9 @@
+{
+    "status": "success",
+    "recovered_version": "history_v1",
+    "recovery_method": "DVC checkout",
+    "files_verified": 14,
+    "checksum_algorithm": "SHA-256",
+    "checksums_match": true,
+    "original_dataset_modified": false
+}

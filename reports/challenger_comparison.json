@@ -1,0 +1,42 @@
+{
+    "evaluation_dataset": "validation",
+    "analysis_type": "retrospective_comparison",
+    "new_monthly_retraining_performed": false,
+    "historical_precommit_verified": false,
+    "results": [
+        {
+            "champion": "logistic_regression",
+            "challenger": "random_forest",
+            "challenger_recall": 0.7005347593582888,
+            "f1_improvement": -0.0057302758245387,
+            "confidence_interval_95": [
+                -0.0210063227887332,
+                0.0093604534569409
+            ],
+            "conditions": {
+                "minimum_recall_met": true,
+                "f1_improved": false,
+                "positive_confidence_interval": false
+            },
+            "promotion_eligible": false,
+            "decision": "retain_champion"
+        },
+        {
+            "champion": "logistic_regression",
+            "challenger": "hist_gradient_boosting",
+            "challenger_recall": 0.7026737967914438,
+            "f1_improvement": -0.0013807574889539,
+            "confidence_interval_95": [
+                -0.0180574736167934,
+                0.0167886028036603
+            ],
+            "conditions": {
+                "minimum_recall_met": true,
+                "f1_improved": false,
+                "positive_confidence_interval": false
+            },
+            "promotion_eligible": false,
+            "decision": "retain_champion"
+        }
+    ]
+}
