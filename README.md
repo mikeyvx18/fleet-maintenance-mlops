@@ -1,498 +1,328 @@
 # Fleet Maintenance Prediction — MLOps Final Project
 
-## Project Overview
+A local MLOps system that identifies vehicle-days with elevated risk of an unplanned repair in the next **14 days**. It turns monthly fleet records into validated data, trains and compares classifiers, registers the approved model, serves predictions through an authenticated API, and evaluates drift.
 
-An end-to-end machine learning and MLOps system that predicts
-the risk of an unplanned vehicle repair within the next 14 days
-using historical fleet telemetry and maintenance records.
+The data is synthetic fleet data supplied by the course. Results are not evidence of performance on real vehicles.
 
-The system supports preventive maintenance planning and is
-intended as a maintenance screening tool.
+**Champion:** Logistic Regression · **Test recall:** 83.24% · **Test F1:** 0.4919 · **Pipeline:** 14 stages · **Tests:** 24 passed
 
-## Project Objectives
+[Model card](docs/MODEL_CARD.md) | [Threat model](docs/threat_model.md) | [Decision rules](rules.yaml) | [Published evidence](reports/) | [GitHub Actions](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions)
 
-- Build a reproducible machine learning pipeline.
-- Validate and clean fleet telemetry data.
-- Prevent data leakage through chronological splitting.
-- Compare multiple classification models.
-- Optimize the classification threshold.
-- Track experiments and register models using MLflow.
-- Serve predictions through a secured FastAPI application.
-- Automate API testing through GitHub Actions.
+## 1. Run from a fresh clone
 
-## Core Requirements and Grading Evidence
+Use Python 3.11, Git and a Bash-compatible terminal (Linux or WSL). All training and serving run locally. Internet access and access to the instructor's course repository are needed to install dependencies and obtain data.
 
-| # | Requirement | Implementation and Evidence | Status |
-|---|---|---|---|
-| 1 | Reproducible repository | [Requirements](requirements.txt), run-from-scratch instructions | Verified |
-| 2 | Data ingestion | [Ingestion](fleet/ingest.py) | Implemented |
-| 3 | Shared preprocessing | [Training](fleet/train_models.py), [Serving](fleet/api.py) | Implemented |
-| 4 | Validation and data versioning | [DVC snapshots](dataset_versions/), [Rollback evidence](reports/validation/dataset_rollback.json) | Verified |
-| 5 | Evaluation and promotion | [Paired comparison](reports/validation/paired_bootstrap_comparison.csv), [Rules](rules.yaml) | Implemented; historical rule timing limitation |
-| 6 | Model serving | [FastAPI](fleet/api.py), [Serving benchmark](reports/serving_latency_comparison.json) | Verified |
-| 7 | Tests and CI | [Tests](tests/), [CI workflow](.github/workflows/fleet-project-ci.yml) | 24 tests passed |
-| 8 | Orchestrated pipeline | [Pipeline](scripts/run_pipeline.py) | 14/14 stages passed |
-| 9 | Drift and decisions | [Monitoring](fleet/monitoring.py), [Monthly evidence](reports/monthly_monitoring.json) | Chronological retrospective replay; verified |
-| 10 | Model card and threat model | [Model card](docs/MODEL_CARD.md), [Threat model](docs/threat_model.md) | Documented |
-| Extra | Load test and latency budget | [Load test results](reports/load_test_results.json) | 800 successful requests |
+### 1.1 Install
 
-## Repository Structure
+```bash
+git clone --branch final https://github.com/mikeyvx18/fleet-maintenance-mlops.git
+cd fleet-maintenance-mlops
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+```
 
-| Directory | Purpose |
+The `final` tag identifies the submitted implementation (`bb666d9`). Dependencies are pinned in [requirements.txt](requirements.txt).
+
+### 1.2 Obtain the course data
+
+```bash
+git clone https://github.com/MLOps-class/mlops-course-material.git ../mlops-course-material
+mkdir -p project/data
+cp -a ../mlops-course-material/project/data/history project/data/
+cp -a ../mlops-course-material/project/data/batches project/data/
+```
+
+If the course repository is already cloned, use its existing location in the two copy commands instead. The data must include January–June history and July–December batches, with their original filenames. Raw files are excluded from this public repository and must not be edited.
+
+### 1.3 Run the complete pipeline
+
+```bash
+python scripts/run_pipeline.py --approve-initial
+```
+
+The flag explicitly authorizes the initial champion if it meets the promotion conditions. The pipeline verifies DVC data, cleans records, constructs labels and features, trains models, evaluates and registers the champion, and generates monitoring reports. It stops on any failed stage.
+
+Expected: `END-TO-END PIPELINE COMPLETED`. The final implementation passed all 14 stages in 182.13 seconds during the isolated local verification on December 12, 2026. Timing varies by machine. This check reused a previously validated Python environment and local copies of the course data. A separate earlier dedicated-repository clone completed in 87.98 seconds before the expanded monthly replay.
+
+**Repeat runs:** the initial-training script refuses to overwrite an existing deployment configuration. Use a new clone for a full repeat demonstration; do not delete an existing registry or deployment.
+
+### 1.4 Run the tests
+
+After pipeline registration:
+
+```bash
+python -m pytest tests/ -q
+```
+
+Expected: `24 passed`. The final local run completed in 3.50 seconds, with three nonfatal dependency warnings.
+
+### 1.5 Serve the model
+
+In terminal 1 (repository root, activated environment):
+
+```bash
+read -rsp 'Enter local API key: ' FLEET_API_KEY
+export FLEET_API_KEY
+echo
+python -m uvicorn fleet.api:app --host 127.0.0.1 --port 8000 --workers 1
+```
+
+Open <http://127.0.0.1:8000/docs> for interactive API requests. Use `X-API-Key` with the local key for prediction endpoints.
+
+In terminal 2 (same repository root and environment), check the registered model:
+
+```bash
+curl -s http://127.0.0.1:8000/health
+```
+
+For a sample prediction, enter the same key in terminal 2 and submit one example vehicle-day:
+
+```bash
+source .venv/bin/activate
+read -rsp 'Enter the same API key: ' FLEET_API_KEY
+export FLEET_API_KEY
+echo
+curl -s http://127.0.0.1:8000/predict \
+  -H "X-API-Key: $FLEET_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"odometer_km":176000,"km_today":95,"engine_hours_today":8.5,"idle_min":45,"avg_speed_kmh":42,"harsh_brake_count":2,"harsh_accel_count":1,"max_engine_temp_c":98,"min_oil_pressure_kpa":210,"min_battery_v":12.2,"min_tire_pressure_kpa":230,"fuel_l_per_100km":18.5,"active_fault_codes":1,"cargo_load_pct":65,"ambient_temp_c":22,"service_age_days":75}'
+```
+
+The response includes the risk score, binary prediction, threshold, horizon and interpretation. This example contains no driver information.
+
+### 1.6 Timing, monitoring and experiment tracking
+
+| To reproduce | Command | Prerequisite / output |
+|---|---|---|
+| Sequential versus batch HTTP | `python -m fleet.benchmark_serving` | Running API, matching key; `artifacts/reports/serving_latency_comparison.json` |
+| Load test (extra) | `python -m fleet.benchmark_serving --load-test` | One running API worker, matching key; `artifacts/reports/load_test_results.json` |
+| Aggregate drift | `python -m fleet.monitoring` | Completed pipeline; `artifacts/reports/monitoring_summary.json` |
+| Monthly replay | `python -m fleet.monitoring --monthly` | Completed pipeline; `artifacts/reports/monthly_monitoring.json` |
+| MLflow UI | `mlflow ui --backend-store-uri ./mlruns` | Completed registration; open <http://localhost:5000> |
+
+Generated files are under `artifacts/`; the checked-in evidence under `reports/` records completed runs. Regenerated timings and local registry run IDs may differ.
+
+## 2. What is where
+
+| Requirement | Source and evidence |
 |---|---|
-| fleet/ | Machine learning pipeline and API source code |
-| scripts/ | Data ingestion and execution scripts |
-| tests/ | Data, unit, model and API tests |
-| docs/ | Model documentation and responsible use |
-| reports/ | Evaluation results and figures |
-| examples/ | Example API requests |
-| dataset_versions/ | DVC dataset version metadata |
-| .github/workflows/ | Automated CI workflows |
-| project/ | Local dataset location and environment example |
+| 1. Reproducibility | [requirements.txt](requirements.txt), Section 1 |
+| 2. Ingestion | [scripts/run_ingestion.py](scripts/run_ingestion.py), [fleet/ingest.py](fleet/ingest.py) |
+| 3. Shared preprocessing | [fleet/train_models.py](fleet/train_models.py), [fleet/api.py](fleet/api.py) |
+| 4. Validation and rollback | [fleet/ingest.py](fleet/ingest.py), [DVC metadata](dataset_versions/), [rollback report](reports/validation/dataset_rollback.json) |
+| 5. Evaluation and promotion | [threshold tuning](fleet/tune_thresholds.py), [paired comparison](fleet/paired_model_comparison.py), [selection](fleet/select_model.py), [rules](rules.yaml), [MLflow registration](fleet/track_experiment.py). Historical precommit timing unverified. |
+| 6. Serving | [fleet/api.py](fleet/api.py), [benchmark code](fleet/benchmark_serving.py), [timing evidence](reports/serving_latency_comparison.json) |
+| 7. Tests and CI | [tests](tests/), [workflow](.github/workflows/fleet-project-ci.yml), Section 7 |
+| 8. Orchestration | [scripts/run_pipeline.py](scripts/run_pipeline.py) |
+| 9. Drift and decisions | [fleet/monitoring.py](fleet/monitoring.py), [monthly report](reports/monthly_monitoring.json); retrospective replay |
+| 10. Model card and threat model | [docs/MODEL_CARD.md](docs/MODEL_CARD.md), [docs/threat_model.md](docs/threat_model.md) |
+| Extra: load testing | [fleet/benchmark_serving.py](fleet/benchmark_serving.py), [load-test evidence](reports/load_test_results.json) |
 
-## Dataset
+### Repository map
 
-The project uses synthetic fleet data provided through the
-MLOps course materials.
+```text
+fleet/                  Model, data processing, evaluation and API modules
+scripts/                Pipeline entry point, ingestion and DVC reconstruction
+tests/                  Data, model and API tests
+dataset_versions/       DVC snapshot metadata
+docs/                   Model card and threat model
+reports/                Published evaluation, monitoring and serving evidence
+  validation/           Selection, statistics, registration and rollback reports
+examples/               Example API requests
+project/                Local configuration example and course dataset location
+.github/workflows/      GitHub Actions workflow
+requirements.txt        Pinned Python dependencies
+rules.yaml              Model selection, promotion and drift policy
+```
 
-Obtain the Fleet dataset from the original course repository
-or instructor-provided materials and place the files in
-project/data/, preserving their original names and structure.
+### Individual pipeline stages
 
-Raw datasets are excluded from public GitHub publication.
-Original data files must not be modified.
+Run these in order from a fresh setup, or use the single orchestration command in Section 1.3. Each stage depends on earlier outputs. The initial approval command must be used only for an eligible initial champion.
 
-| Dataset Statistic | Value |
-|---|---:|
-| Vehicles | 200 |
-| Cleaned telemetry records | 51,310 |
-| Cleaned repair records | 1,157 |
-| Labeled records | 49,386 |
-| Model features | 16 |
-| Positive target rate | 12.99% |
+| Stage | Command | Result |
+|---:|---|---|
+| 1 | `python scripts/rebuild_dataset_versions.py` | Reconstruct and verify DVC snapshots |
+| 2 | `python scripts/run_ingestion.py` | Cleaned records and ingestion audit |
+| 3 | `python -m fleet.labels` | Labeled vehicle-days and label audit |
+| 4 | `python -m fleet.features` | `features_dataset.csv`, feature audit |
+| 5 | `python -m fleet.split_data` | Training, validation and test CSVs |
+| 6 | `python -m fleet.train_models` | Fitted models, validation predictions and metrics |
+| 7 | `python -m fleet.tune_thresholds` | Recall-constrained threshold comparison |
+| 8 | `python -m fleet.paired_model_comparison` | Paired bootstrap comparison CSV |
+| 9 | `python -m fleet.select_model --approve-initial` | Champion selection report |
+| 10 | `python -m fleet.evaluate_test` | Final test metrics |
+| 11 | `python -m fleet.plot_evaluation` | Five evaluation figures |
+| 12 | `python -m fleet.track_experiment` | MLflow model and deployment configuration |
+| 13 | `python -m fleet.monitoring` | Aggregate drift summary |
+| 14 | `python -m fleet.monitoring --monthly` | Six monthly decisions |
 
-## Data Processing and Leakage Prevention
+## 3. Data, cleaning and versioning
 
-The pipeline performs ingestion, cleaning, label generation,
-feature engineering and chronological data splitting.
+The course supplied vehicle master data, daily telemetry and planned/unplanned repair logs. There are 200 vehicles, 51,310 cleaned telemetry records and 1,157 cleaned repair records. After excluding observations without a complete outcome window, 49,386 vehicle-days remain (6,415 positive; 12.99%). The model uses 16 numeric features.
 
-Driver names are excluded from model features and must not
-be included in logs or public examples.
+### Cleaning and validation
 
-Chronological splitting and an embargo period are used
-to reduce temporal data leakage.
-
-| Split | Records |
-|---|---:|
-| Training | 34,221 |
-| Validation | 6,709 |
-| Test | 4,474 |
-| Excluded embargo records | 3,982 |
-
-### Data-Cleaning Rules
-
-The ingestion and feature-engineering modules implement
-the following dataset-specific cleaning procedures:
-
-| Data Issue | Cleaning Rule |
+| Problem | Action |
 |---|---|
 | Inconsistent vehicle IDs | Normalize and match against vehicle master |
-| Invalid dates | Reject invalid observation and repair dates |
-| October date format | Parse day-first dates |
-| Fahrenheit temperatures | Convert to Celsius |
-| Invalid Fahrenheit readings | Set values outside 150-300 F to missing |
-| Invalid Celsius readings | Replace -999 and 255 with missing values |
-| August-September overlap | Remove repeated August 27-31 observations |
-| Exact duplicates | Remove duplicate records |
-| Firmware-only duplicates | Remove firmware metadata and deduplicate |
-| Conflicting telemetry | Reject conflicting vehicle/date records |
-| Duplicate repair IDs | Reject invalid repair dataset |
-| Invalid repair status | Require Y or N |
-| Negative daily distance | Set to missing |
-| Daily distance above 1000 km | Set to missing |
-| Odometer decrease above 1000 km | Set to missing using previous observations |
-| Sensor sentinel values | Replace -999 with missing values |
-| Service age | Calculate days since last service |
-| Negative service age | Set to missing |
-| Driver identity | Remove driver names and IDs |
+| Invalid dates, October day-first format | Reject invalid dates; explicitly parse October dates |
+| October Fahrenheit readings | Convert to Celsius; values outside 150–300°F become missing |
+| Celsius sentinel values | Treat -999 and 255 as missing engine temperature |
+| September repeats August 27–31 | Remove repeated records |
+| Exact and firmware-only duplicates | Drop firmware metadata and deduplicate |
+| Conflicting telemetry keys | Reject conflicting vehicle/date records |
+| Invalid repair status or duplicate repair IDs | Require Y/N and unique repair IDs |
+| Daily distance below 0 or above 1,000 km | Set missing (106 and 42 corrections in feature audit) |
+| Odometer decrease over 1,000 km | Set missing using previous observation (47) |
+| Sensor -999 values | Set missing in oil pressure (111), battery voltage (105), fuel use (121) |
+| Service age | Derive days since last service; negative values become missing (0 corrections) |
+| Driver names and IDs | Remove from model inputs and avoid in logs/examples |
 
-Sensor sentinel handling applies to oil pressure, battery
-voltage and fuel consumption.
+The feature stage preserved all 49,386 labeled rows. Counts above are measurement corrections, not counts of distinct vehicle-days. They can be reproduced in `artifacts/processed/feature_cleaning_audit.json`; ingestion and label audits are generated in the same directory. See [ingestion](fleet/ingest.py) and [features](fleet/features.py). The numeric cleaning limits are project rules, not certified physical safety limits.
 
-Feature cleaning retains rows and replaces invalid individual
-measurements with missing values. Imputation is deferred
-to the training-only model pipeline.
+Missing files are retried up to three attempts; unrecoverable reads, missing required columns, invalid keys or conflicting records stop processing. Cleaned files are written separately from the raw source. Missing numeric readings are imputed in the fitted model pipeline.
 
-Vehicle identifiers and dates are retained for chronological
-processing but excluded from model inputs.
+### Target and temporal leakage prevention
 
-Original source datasets are not modified. Cleaned outputs
-and validation audit reports are generated separately.
+A positive label means an unplanned repair (`planned=N`) for the same vehicle strictly after the observation date, within 14 days. Same-day repairs do not count. The final eligible observation date is December 17, 2025; the newest 1,924 vehicle-days lack a complete label window and are excluded from labeled data. [Label implementation](fleet/labels.py).
 
-The numerical cleaning limits are dataset-specific rules,
-not manufacturer-certified vehicle safety limits.
+| Split | Period (2025) | Rows |
+|---|---|---:|
+| Training | Jan 1 – Aug 31 | 34,221 |
+| Validation | Sep 15 – Oct 31 | 6,709 |
+| Test | Nov 15 – Dec 17 | 4,474 |
+| Embargo | Sep 1–14 and Nov 1–14 | 3,982 |
 
-## Reproducing the ML Pipeline
+Chronological order and 14-day gaps prevent overlapping outcome windows between partitions. The pipeline fits preprocessing on training rows only. Dates, vehicle IDs and future repairs are not inputs. The final test is excluded from initial model/threshold selection. Reproduce the split with [split_data.py](fleet/split_data.py) and inspect `artifacts/splits/split_audit.json`.
 
-### 1. Clone the project
+### DVC snapshots and rollback
 
-    git clone https://github.com/mikeyvx18/fleet-maintenance-mlops.git
-    cd fleet-maintenance-mlops
-
-### 2. Obtain the original course datasets
-
-Download the datasets from the instructor's course repository:
-
-https://github.com/MLOps-class/mlops-course-material
-
-Course repository access may be required.
-
-    git clone https://github.com/MLOps-class/mlops-course-material.git ../mlops-course-material
-    mkdir -p project/data
-    cp -a ../mlops-course-material/project/data/history project/data/
-    cp -a ../mlops-course-material/project/data/batches project/data/
-
-Original datasets must remain unchanged.
-
-### 3. Create the Python environment
-
-    python3.11 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install -r requirements.txt
-    python -m pip check
-
-### 4. Execute the complete pipeline
-
-    python scripts/run_pipeline.py --approve-initial
-
-This executes all 14 pipeline stages, including dataset
-verification, ingestion, training, evaluation, champion
-approval, MLflow registration and monitoring.
-
-The pipeline stops on failure and protects existing deployments.
-
-### 5. Execute automated tests
-
-    python -m pytest tests/ -v
-
-Expected result: 24 passed.
-
-### Dedicated Repository Fresh-Clone Verification
-
-Verified on December 12, 2026, from a fresh GitHub clone.
-
-| Verification | Result |
+| Version | Contents |
 |---|---|
-| Pipeline stages | 14/14 passed |
-| Pipeline execution time | 87.98 seconds |
-| Automated tests | 24/24 passed |
-| Test execution time | 4.35 seconds |
-| Champion model | Logistic Regression |
-| Test recall | 83.24% |
-| Test ROC-AUC | 0.8057 |
-| MLflow registered version | 1 |
+| `history_v1` | January–June history |
+| `full_v2` | History plus July–December batches |
 
-Verification reused the previously validated Python 3.11
-environment and original local copies of the course datasets.
-Three nonfatal dependency deprecation warnings were observed.
+```bash
+python scripts/rebuild_dataset_versions.py
+dvc checkout dataset_versions/history_v1.dvc
+```
 
-The pinned dependencies were previously installed and checked in an independent Python 3.11 environment.
+The reconstruction script uses the original course files to populate the local cache and verify the committed metadata. The historical rollback check matched SHA-256 hashes for all 14 historical files. See [rollback evidence](reports/validation/dataset_rollback.json). No public DVC remote is required or provided.
 
-## Dataset Versioning and Rollback
+## 4. Models, preprocessing and promotion
 
-DVC tracks two dataset versions:
+Four models were compared: a class-prior DummyClassifier, Logistic Regression, Random Forest and HistGradientBoosting. The fitted Logistic Regression pipeline contains median imputation with missingness indicators, feature standardization and a class-weighted classifier. MLflow stores that fitted pipeline; the API does not refit it.
 
-- history_v1: January-June historical data.
-- full_v2: Historical data and July-December batches.
+The [decision policy](rules.yaml) selects the highest validation F1 subject to recall ≥ 70%. Promotion requires improved F1, a positive lower bound of the paired 95% F1-gain interval, and human approval. The comparison resamples whole vehicles 2,000 times because observations from the same vehicle are correlated. Automatic promotion is disabled.
 
-Verify dataset versions:
+**Historical limitation:** these rules were documented retrospectively; the required commitment before examining October and November is not verified. Neither the replay nor this documentation changes that fact.
 
-    python scripts/rebuild_dataset_versions.py
+## 5. Results and decisions
 
-Restore the historical snapshot:
+### 5.1 Baseline versus champion (same validation data)
 
-    dvc checkout dataset_versions/history_v1.dvc
-
-[Rollback evidence](reports/validation/dataset_rollback.json)
-
-## Results and Decisions
-
-### Model Comparison
-
-All models were compared on the same validation dataset.
-
-| Model | F1-score | Average Precision |
+| Model | F1 | Average precision |
 |---|---:|---:|
 | Dummy baseline | 0.0000 | 0.1394 |
-| Logistic Regression | 0.3781 | 0.3302 |
+| **Logistic Regression** | **0.3781** | 0.3302 |
 | Random Forest | 0.3724 | 0.3171 |
 | HistGradientBoosting | 0.3767 | 0.3359 |
 
-Logistic Regression achieved 70.91% validation recall.
+Logistic Regression reached 70.91% recall at threshold 0.5010293. Its F1 gain over the dummy baseline was 0.3781 (95% paired CI [0.3309, 0.4220]). The baseline predicts no positive cases at its default 0.5 threshold. Neither alternative passed the promotion gate against Logistic Regression; the comparison does not establish statistically significant superiority over both alternatives.
 
-The promotion rule requires minimum recall of 70%,
-positive F1 improvement and a positive lower bound
-of the paired 95% confidence interval.
+Evidence: [selection](reports/validation/model_selection.json), [paired bootstrap](reports/validation/paired_bootstrap_comparison.csv), [bootstrap metadata](reports/validation/paired_bootstrap_metadata.json), [validation challenger decisions](reports/challenger_comparison.json).
 
-Using 2,000 vehicle-cluster bootstrap replicates,
-Logistic Regression improved baseline F1 by 0.3781,
-with a 95% confidence interval of [0.3309, 0.4220].
+### 5.2 Final chronological test
 
-Explicit human approval was recorded.
-Both challengers failed the promotion gate.
-Logistic Regression remains the champion.
+| Metric | Value | Metric | Value |
+|---|---:|---|---:|
+| Accuracy | 65.82% | Balanced accuracy | 72.37% |
+| Recall | 83.24% | Precision | 34.91% |
+| F1 | 0.4919 | ROC-AUC | 0.8057 |
+| Average precision | 0.5245 | Specificity | 61.51% |
+| Brier score | 0.2154 | Test rows | 4,474 |
 
-The test dataset was excluded from model selection.
+Confusion matrix: 740 true positives, 2,205 true negatives, 1,380 false positives and 149 false negatives. Recall is prioritized for maintenance screening, but false alarms and missed cases remain significant. [Test evidence](reports/validation/final_test_metrics.json).
 
-The promotion rules were documented retrospectively.
-Historical precommit timing has not been verified.
+### 5.3 Drift and monthly decisions
 
-Evidence:
+The aggregate check compares the registered model's training and test features. Its alert rate rose from 34.37% to 47.38% (+13.01 percentage points); daily distance, cargo load and ambient temperature also triggered alerts. Reproduce via `python -m fleet.monitoring`.
 
-- [Model selection](reports/validation/model_selection.json)
-- [Paired comparison](reports/validation/paired_bootstrap_comparison.csv)
-- [Bootstrap metadata](reports/validation/paired_bootstrap_metadata.json)
-- [Challenger decisions](reports/challenger_comparison.json)
-- [Promotion rules](rules.yaml)
+Monthly replay uses a separate historical Logistic Regression champion trained Jan 1–May 3, calibrated May 18–Jun 16, and fixed at threshold 0.4924461. On a drift alert it evaluates a fresh HistGradientBoosting challenger trained/calibrated with data available before the corresponding month; both score the same mature-label monthly subset. This does not change the deployed champion.
 
-## Final Test Evaluation
+Alerts: KS statistic ≥ 0.20, missing-value rate increase ≥ 5 percentage points, or absolute prediction alert-rate change ≥ 10 percentage points. Entirely missing feature distributions also trigger review.
 
-[Evaluation evidence](reports/validation/final_test_metrics.json)
+| Month | Monitored rows | Drift alerts | Champion F1 | Candidate F1 | 95% CI of F1 gain | Decision |
+|---|---:|---|---:|---:|---|---|
+| Jul | 4,453 | Engine & ambient temperature | 0.4278 | 0.3533 | [-0.1177, -0.0330] | Retrain; retain |
+| Aug | 4,211 | Engine & ambient temperature | 0.3986 | 0.3091 | [-0.1249, -0.0532] | Retrain; retain |
+| Sep | 4,320 | Engine & ambient temperature | 0.3410 | 0.3299 | [-0.0395, 0.0177] | Retrain; retain |
+| Oct | 4,370 | Engine & ambient temperature | 0.4191 | 0.4087 | [-0.0360, 0.0144] | Retrain; retain |
+| Nov | 4,028 | Distance, engine hours, cargo, alert rate | 0.4453 | 0.4526 | [-0.0154, 0.0294] | Retrain; retain |
+| Dec | 2,447 | Distance, cargo, alert rate | 0.4896 | 0.5109 | [-0.0047, 0.0477] | Retrain; retain |
 
-| Metric | Result |
-|---|---:|
-| Accuracy | 65.82% |
-| Balanced Accuracy | 72.37% |
-| Precision | 34.91% |
-| Recall | 83.24% |
-| F1-score | 0.4919 |
-| ROC-AUC | 0.8057 |
-| Average Precision | 0.5245 |
-| Specificity | 61.51% |
-| Brier Score | 0.2154 |
+November and December candidates improved observed F1 but their confidence intervals crossed zero. All six candidates were rejected by the promotion gate. The July–October temperature alerts may reflect seasonal effects rather than model degradation. December monitoring covers only available label-eligible features, not every raw December observation.
 
-### Confusion Matrix
+[Monthly report with feature KS values, mature evaluation row counts, training/calibration dates and promotion conditions](reports/monthly_monitoring.json). This is a retrospective simulation over fully ingested data, not a record of live historical deployment or independent prospective validation. Replay results are not used to replace the final registered model.
 
-| Outcome | Count |
-|---|---:|
-| True Positives | 740 |
-| True Negatives | 2,205 |
-| False Positives | 1,380 |
-| False Negatives | 149 |
+## 6. MLflow, serving and performance
 
-The model prioritizes recall to identify potential maintenance
-risks. However, the considerable number of false positives
-requires human review.
+Experiment: `fleet-maintenance-final-project`. Registered model: `FleetMaintenanceModel`. The original local registry produced version 2; the final isolated verification created version 1 in a separate registry (run `04d9c53afe6d4a1c951d12b553b156ae`). The actual served version and threshold come from the local `artifacts/reports/deployment_config.json`. [Original registration evidence](reports/validation/registration_summary.json).
 
-## MLflow Experiment Tracking
+| Endpoint | Function |
+|---|---|
+| `GET /health` | Model and service status, no key required |
+| `POST /predict` | One vehicle-day |
+| `POST /predict/batch` | 1–500 vehicle-days, body `{"records": [...]}` |
 
-- Experiment: fleet-maintenance-final-project
-- Registered model: FleetMaintenanceModel
-- Registered version in the completed local run: 2
-- Model URI: models:/FleetMaintenanceModel/2
+Prediction endpoints require `X-API-Key` (401 for incorrect/missing key; 503 if authentication is not configured). The schema rejects unknown fields, nonfinite readings and negative event counts; selected measurement fields accept null. The caller must supply already-normalized engineered features. See [API code](fleet/api.py).
 
-Launch the local MLflow interface:
+### HTTP timing
 
-\`\`\`bash
-mlflow ui --backend-store-uri ./mlruns
-\`\`\`
+100 observations, five repetitions, median total elapsed time:
 
-Open http://localhost:5000 in a browser.
+| Individual requests | One batch request | Observed speedup |
+|---:|---:|---:|
+| 1.061660 s | 0.016379 s | 64.82× |
 
-The API loads the registered MLflow model directly using
-the generated deployment configuration. A fresh registry
-starts at version 1.
+[Timing report](reports/serving_latency_comparison.json). This compares two HTTP request modes, not in-process inference with HTTP.
 
-[MLflow registration evidence](reports/validation/registration_summary.json)
+### Extra — load test and latency budget
 
-## FastAPI Deployment
+One local API worker, 160 measured requests per concurrency level, 800 successful requests total. Budget: P95 ≤ 100 ms and zero failed requests.
 
-After generating the local model and deployment configuration,
-set a local API key and start the application.
-
-\`\`\`bash
-read -rsp "Enter API key: " FLEET_API_KEY
-export FLEET_API_KEY
-echo
-python -m uvicorn fleet.api:app --host 127.0.0.1 --port 8000
-\`\`\`
-
-Interactive API documentation:
-
-http://127.0.0.1:8000/docs
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | /health | Model and API health |
-| POST | /predict | Single vehicle prediction |
-| POST | /predict/batch | Batch vehicle predictions |
-
-Prediction endpoints require an X-API-Key header.
-
-## Automated Testing
-
-\`\`\`bash
-python -m pytest tests/ -v
-\`\`\`
-
-All 24 tests passed locally using the registered champion.
-
-Tests cover authentication, single and batch predictions,
-missing values, invalid inputs and batch size limits.
-
-## Continuous Integration
-
-GitHub Actions is configured to install dependencies,
-register a synthetic MLflow model and execute all 24 tests.
-
-The CI workflow does not require the original course dataset.
-Synthetic CI artifacts test API functionality rather than
-actual model performance.
-
-### Historical CI Evidence
-
-The Fleet MLOps CI workflow runs data validation,
-model, preprocessing, API and security tests.
-
-| CI Run | Result | Evidence |
-|---|---|---|
-| Green | 24 tests passed | [Successful CI run](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49019424032) |
-| Red | 1 failed, 24 passed | [Invalid batch rejection](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49020999486/job/150782352192) |
-
-The red run was a controlled validation demonstration
-on the isolated fleet-validation-demo branch.
-A synthetic telemetry batch deliberately omitted the
-required km_today column. The ingestion system raised
-DataValidationError and CI exited with code 1.
-
-The demonstration test is not included in the working
-project branch. No original datasets were modified.
-
-### Dedicated Repository CI Verification
-
-- [Successful CI run — dedicated repository](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions/runs/49025872390)
-- Commit: `e239db7`
-- Status: Passed
-- Duration: 1 minute 12 seconds
-
-The original red and green CI runs remain linked above
-as historical development and validation evidence.
-
-## Monthly Monitoring and Decisions
-
-| Month | Records | Alerts | Action | Promotion decision |
-|---|---:|---:|---|---|
-| 2025-07 | 4453 | 2 | retrain | retain champion |
-| 2025-08 | 4211 | 2 | retrain | retain champion |
-| 2025-09 | 4320 | 2 | retrain | retain champion |
-| 2025-10 | 4370 | 2 | retrain | retain champion |
-| 2025-11 | 4028 | 4 | retrain | retain champion |
-| 2025-12 | 2447 | 3 | retrain | retain champion |
-
-Alert rules:
-
-- KS statistic >= 0.20.
-- Missing-value increase >= 5 percentage points.
-- Prediction alert-rate change >= 10 percentage points.
-
-The replay trains an initial Logistic Regression model before July and evaluates fresh challengers using historical training and calibration partitions with 14-day label maturity.
-
-All six challengers failed the promotion gate. The replay champion was retained and the deployed model was not modified.
-
-This is a retrospective simulation, not historical live deployment. Historical rule precommit timing remains unverified.
-
-Run monthly monitoring:
-
-    python -m fleet.monitoring --monthly
-
-Evidence: [Monthly monitoring and paired comparisons](reports/monthly_monitoring.json), [Rules](rules.yaml).
-
-Latest regression verification: 14/14 pipeline stages in 182.13 seconds and 24/24 tests in 3.50 seconds, using an isolated clone with the updated modules, existing Python environment and local course datasets.
-
-## Limitations and Responsible Use
-
-- [Model Card](docs/MODEL_CARD.md)
-- [Threat Model](docs/threat_model.md)
-
-- The dataset is synthetic and does not establish real-world
-  predictive performance.
-- False positives can result in unnecessary maintenance reviews.
-- False negatives may leave potential repair risks undetected.
-- Predictions should support human maintenance decisions.
-- The system must not be used to evaluate or penalize drivers.
-- Production deployment would require real-world validation,
-  monitoring, security controls and periodic model evaluation.
-
----
-
-## Serving Benchmark
-
-100 records were evaluated over five repetitions.
-
-| Request mode | Median total time |
-|---|---:|
-| Individual API requests | 1.061660 seconds |
-| Batch API request | 0.016379 seconds |
-| Batch speedup | 64.82 times |
-
-[Benchmark evidence](reports/serving_latency_comparison.json)
-
-These are local sequential HTTP measurements using
-the registered champion, not production load tests.
-
-## Extra: Load Test and Latency Budget
-
-The registered champion was tested using one local
-FastAPI serving process and 800 HTTP prediction requests.
-
-The selected latency budget is P95 <= 100 ms
-with zero failed requests.
-
-| Concurrent clients | Median (ms) | P95 (ms) | Requests/sec | Budget met |
+| Clients | Median (ms) | P95 (ms) | Requests/sec | Budget |
 |---:|---:|---:|---:|---|
-| 1 | 9.81 | 15.97 | 94.98 | Yes |
-| 2 | 21.59 | 33.19 | 87.08 | Yes |
-| 4 | 35.16 | 47.76 | 113.39 | Yes |
-| 8 | 62.68 | 87.99 | 123.45 | Yes |
-| 16 | 118.38 | 159.91 | 129.72 | No |
+| 1 | 9.81 | 15.97 | 94.98 | Pass |
+| 2 | 21.59 | 33.19 | 87.08 | Pass |
+| 4 | 35.16 | 47.76 | 113.39 | Pass |
+| 8 | 62.68 | 87.99 | 123.45 | Pass |
+| 16 | 118.38 | 159.91 | 129.72 | Fail |
 
-All 800 requests succeeded.
+Eight concurrent clients provided the highest observed throughput within budget (123.45 requests/sec). These short local measurements are not sustained production capacity guarantees. [Load-test report](reports/load_test_results.json); reproduce using Section 1.6.
 
-The highest observed throughput within the latency
-budget was 123.45 requests per second with eight
-concurrent clients.
+## 7. Tests and CI
 
-At 16 clients, the P95 latency exceeded the budget.
+| Test group | File | Coverage |
+|---|---|---|
+| Data (8) | [test_ingestion.py](tests/test_ingestion.py) | Schema, duplicate and format handling, temperature conversion |
+| Model (8) | [test_model.py](tests/test_model.py) | Fitted model and preprocessing behavior |
+| API (8) | [test_api.py](tests/test_api.py) | Authentication, inputs, missing values, single and batch predictions |
 
-To reproduce, start the API with one worker and set
-the matching FLEET_API_KEY in the benchmark terminal.
+CI installs dependencies, registers a synthetic fixture model and runs the tests. It does not download the raw course data or verify the complete actual-data training pipeline. The isolated local actual-data run provides separate end-to-end evidence. [Workflow](.github/workflows/fleet-project-ci.yml).
 
-    python -m fleet.benchmark_serving --load-test
+- [Green — dedicated repository](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions/runs/49025872390): successful 24-test run on initial migration commit `e239db7`.
+- [Green — original development repository](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49019424032): 24 tests passed.
+- [Red — original development repository](https://github.com/mikeyvx18/mikeyvx18-mlops-course/actions/runs/49020999486/job/150782352192): controlled failure in an isolated branch, with a synthetic batch missing `km_today`. Validation raised `DataValidationError`; 1 failed, 24 passed. The deliberately failing demonstration is not included in the working submission.
 
-[Load test evidence](reports/load_test_results.json)
+## 8. Limitations, privacy and responsible use
 
-[Benchmark implementation](fleet/benchmark_serving.py)
+See the [model card](docs/MODEL_CARD.md) and [threat model](docs/threat_model.md). This is an educational prototype: synthetic data, class imbalance, incomplete recent labels, false alarms, missed repair cases, seasonal shifts and retrospective evaluation limit its applicability. The current scores are not guaranteed calibrated real-world probabilities. Drivers must never be evaluated or penalized using this model. Personal identifiers are excluded; subgroup fairness has not been established quantitatively. API access uses a local shared key, not production TLS or comprehensive access controls. Human review is required for maintenance and model promotion decisions. A dedicated future-data mutation/label-boundary automated test is not part of the current 24-test suite.
 
-These measurements represent short local tests,
-not guaranteed sustained production capacity.
+## 9. AI assistance and development history
 
-## AI Assistance Disclosure
+ChatGPT assisted with implementation, debugging, repository organization, testing and documentation. The project owner is responsible for reviewing the work, executing the verification runs and explaining the submitted system.
 
-ChatGPT was used to assist with implementation, debugging,
-repository organization, testing and documentation.
-The project owner is responsible for understanding,
-reviewing and verifying the submitted work.
-
-## Project Development History
-
-This dedicated repository was created to provide a focused,
-easy-to-navigate final project submission.
-
-The project was originally developed, tested and verified in
-the following course repository:
-
-https://github.com/mikeyvx18/mikeyvx18-mlops-course
-
-The implementation was migrated from commit `a0aa44d`.
-Original development history and historical CI evidence
-remain available in the course repository.
+The project was originally developed in [mikeyvx18/mlops-course](https://github.com/mikeyvx18/mikeyvx18-mlops-course), then migrated from commit `a0aa44d` into this focused repository. Historical development and CI evidence remain available there. The submitted tag `final` points to `bb666d9`.
