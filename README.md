@@ -538,3 +538,13 @@ https://github.com/mikeyvx18/mikeyvx18-mlops-course
 The implementation was migrated from commit `a0aa44d`.
 Original development history and historical CI evidence
 remain available in the course repository.
+
+### Dedicated Repository CI Verification
+
+- [Successful CI run — dedicated repository](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions/runs/49025872390)
+- Commit: `e239db7`
+- Status: Passed
+- Duration: 1 minute 12 seconds
+
+The original red and green CI runs remain linked above
+as historical development and validation evidence.
