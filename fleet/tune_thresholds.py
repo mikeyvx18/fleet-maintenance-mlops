@@ -43,6 +43,49 @@ def confusion_counts(y_true, probabilities, threshold):
     }
 
 
+def optimize_thresholds(y_true, probabilities, model_name, minimum_recall=MINIMUM_RECALL):
+    """Optimize F1 with a minimum recall constraint."""
+    precision_values, recall_values, thresholds = (
+        precision_recall_curve(y_true, probabilities)
+    )
+
+    # Precision and recall contain one extra endpoint.
+    precision_values = precision_values[:-1]
+    recall_values = recall_values[:-1]
+
+    if len(thresholds) == 0:
+        raise ValueError(
+            f"No thresholds were generated for {model_name}."
+        )
+
+    f1_values = (
+        2 * precision_values * recall_values
+        / (precision_values + recall_values + 1e-12)
+    )
+
+    # Best unconstrained F1 threshold.
+    best_f1_index = int(np.argmax(f1_values))
+    best_f1_threshold = float(thresholds[best_f1_index])
+
+    # Best F1 threshold among those meeting minimum recall.
+    eligible = np.where(
+        recall_values >= minimum_recall
+    )[0]
+
+    if len(eligible) == 0:
+        raise RuntimeError(
+            f"{model_name} did not achieve the required "
+            f"recall of {minimum_recall:.2f} at any threshold."
+        )
+
+    best_recall_index = int(
+        eligible[np.argmax(f1_values[eligible])]
+    )
+
+    recall_threshold = float(thresholds[best_recall_index])
+    return (precision_values, recall_values, thresholds, f1_values, best_f1_index, best_f1_threshold, best_recall_index, recall_threshold)
+
+
 def main():
     if not PREDICTIONS_FILE.exists():
         raise FileNotFoundError(
@@ -110,44 +153,9 @@ def main():
                 f"{probability_column} contains values outside [0, 1]."
             )
 
-        precision_values, recall_values, thresholds = (
-            precision_recall_curve(y_true, probabilities)
+        (precision_values, recall_values, thresholds, f1_values, best_f1_index, best_f1_threshold, best_recall_index, recall_threshold) = optimize_thresholds(
+            y_true, probabilities, model_name
         )
-
-        # Precision and recall contain one extra endpoint.
-        precision_values = precision_values[:-1]
-        recall_values = recall_values[:-1]
-
-        if len(thresholds) == 0:
-            raise ValueError(
-                f"No thresholds were generated for {model_name}."
-            )
-
-        f1_values = (
-            2 * precision_values * recall_values
-            / (precision_values + recall_values + 1e-12)
-        )
-
-        # Best unconstrained F1 threshold.
-        best_f1_index = int(np.argmax(f1_values))
-        best_f1_threshold = float(thresholds[best_f1_index])
-
-        # Best F1 threshold among those meeting minimum recall.
-        eligible = np.where(
-            recall_values >= MINIMUM_RECALL
-        )[0]
-
-        if len(eligible) == 0:
-            raise RuntimeError(
-                f"{model_name} did not achieve the required "
-                f"recall of {MINIMUM_RECALL:.2f} at any threshold."
-            )
-
-        best_recall_index = int(
-            eligible[np.argmax(f1_values[eligible])]
-        )
-
-        recall_threshold = float(thresholds[best_recall_index])
 
         # Save every evaluated threshold.
         for index, threshold in enumerate(thresholds):

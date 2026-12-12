@@ -1,8 +1,22 @@
 {
-    "analysis_type": "retrospective_replay",
-    "reference_period": "January-June 2025",
-    "limitation": "The current champion was trained using some replay months. Only label-eligible feature records are monitored. This is not historical live monitoring.",
-    "challenger_comparison": [
+    "analysis_type": "chronological_retrospective_replay",
+    "initial_replay_champion": {
+        "model": "logistic_regression",
+        "as_of": "2025-07-01",
+        "training_rows": 17448,
+        "training_start": "2025-01-01",
+        "training_end": "2025-05-03",
+        "calibration_rows": 4138,
+        "calibration_start": "2025-05-18",
+        "calibration_end": "2025-06-16",
+        "threshold": 0.49244614512609447
+    },
+    "reference_period": "Initial historical training partition",
+    "historical_precommit_verified": false,
+    "automatic_promotion": false,
+    "deployment_modified": false,
+    "limitation": "Retrospective simulation using the fully ingested dataset. Training and calibration labels respect simulated date cutoffs. Only label-eligible features are monitored. Preprocessing and model choices were developed retrospectively. No live historical deployment or independent prospective validation is claimed.",
+    "original_validation_challenger_comparison": [
         {
             "champion": "logistic_regression",
             "challenger": "random_forest",
@@ -40,91 +54,91 @@
     ],
     "months": {
         "2025-07": {
-            "reference_rows": 25557,
+            "reference_rows": 17448,
             "current_rows": 4453,
             "features_monitored": 16,
-            "decision_threshold": 0.5010293000922861,
-            "reference_alert_rate": 0.35782760104863637,
-            "current_alert_rate": 0.30878059735010105,
+            "decision_threshold": 0.49244614512609447,
+            "reference_alert_rate": 0.3628496102705181,
+            "current_alert_rate": 0.30361554008533576,
             "feature_monitoring": {
                 "odometer_km": {
-                    "ks_statistic": 0.053243826957509566,
-                    "reference_missing_rate": 0.0010564620260593966,
+                    "ks_statistic": 0.06884616963601292,
+                    "reference_missing_rate": 0.001203576341127923,
                     "current_missing_rate": 0.0008982708286548395
                 },
                 "km_today": {
-                    "ks_statistic": 0.012034918437500153,
-                    "reference_missing_rate": 0.003208514301365575,
+                    "ks_statistic": 0.012895504701484928,
+                    "reference_missing_rate": 0.002922971114167813,
                     "current_missing_rate": 0.003143947900291938
                 },
                 "engine_hours_today": {
-                    "ks_statistic": 0.009435525426794406,
+                    "ks_statistic": 0.00917678534158746,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "idle_min": {
-                    "ks_statistic": 0.010468078201721354,
+                    "ks_statistic": 0.010591170627903046,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "avg_speed_kmh": {
-                    "ks_statistic": 0.009528183660235057,
+                    "ks_statistic": 0.009824605516087215,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_brake_count": {
-                    "ks_statistic": 0.01673979725429542,
+                    "ks_statistic": 0.017867740946683197,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_accel_count": {
-                    "ks_statistic": 0.006919799470536225,
+                    "ks_statistic": 0.006295026159924166,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "max_engine_temp_c": {
-                    "ks_statistic": 0.3251329311267319,
-                    "reference_missing_rate": 0.024924678170364284,
+                    "ks_statistic": 0.42820715083738425,
+                    "reference_missing_rate": 0.025905547913801008,
                     "current_missing_rate": 0.023130473837862115
                 },
                 "min_oil_pressure_kpa": {
-                    "ks_statistic": 0.030497691981870023,
-                    "reference_missing_rate": 0.022850882341432874,
+                    "ks_statistic": 0.039995073075582255,
+                    "reference_missing_rate": 0.0224094452086199,
                     "current_missing_rate": 0.021333932180552437
                 },
                 "min_battery_v": {
-                    "ks_statistic": 0.009971894253518077,
-                    "reference_missing_rate": 0.025628986187737214,
+                    "ks_statistic": 0.017269662419026166,
+                    "reference_missing_rate": 0.0255043558000917,
                     "current_missing_rate": 0.026274421738154054
                 },
                 "min_tire_pressure_kpa": {
-                    "ks_statistic": 0.009368242830731344,
-                    "reference_missing_rate": 0.020111906718315923,
+                    "ks_statistic": 0.014622610146252768,
+                    "reference_missing_rate": 0.019314534617148098,
                     "current_missing_rate": 0.021558499887716145
                 },
                 "fuel_l_per_100km": {
-                    "ks_statistic": 0.011615023927943446,
-                    "reference_missing_rate": 0.03208514301365575,
+                    "ks_statistic": 0.011610920877202724,
+                    "reference_missing_rate": 0.03249656121045392,
                     "current_missing_rate": 0.03480799461037503
                 },
                 "active_fault_codes": {
-                    "ks_statistic": 0.004662207314542033,
+                    "ks_statistic": 0.006534408025211769,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "cargo_load_pct": {
-                    "ks_statistic": 0.01279862828206424,
+                    "ks_statistic": 0.014738980454372275,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "ambient_temp_c": {
-                    "ks_statistic": 0.5861745427527066,
+                    "ks_statistic": 0.7852464730977463,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "service_age_days": {
-                    "ks_statistic": 0.0870278685723419,
-                    "reference_missing_rate": 0.0014868724811206322,
+                    "ks_statistic": 0.10755740314432283,
+                    "reference_missing_rate": 0.0014901421366345714,
                     "current_missing_rate": 0.001347406242982259
                 }
             },
@@ -142,95 +156,133 @@
             "historical_precommit_verified": false,
             "status": "review_required",
             "batch": "2025-07",
-            "decision": "wait",
-            "decision_reason": "Investigate drift and evaluate a challenger before promotion."
+            "evaluation_rows": 2480,
+            "label_cutoff": "2025-07-18",
+            "decision": "retrain",
+            "promotion_decision": "retain_champion",
+            "candidate_training": {
+                "model": "hist_gradient_boosting",
+                "as_of": "2025-07-01",
+                "training_rows": 17448,
+                "training_start": "2025-01-01",
+                "training_end": "2025-05-03",
+                "calibration_rows": 4138,
+                "calibration_start": "2025-05-18",
+                "calibration_end": "2025-06-16",
+                "threshold": 0.09737579171577664
+            },
+            "model_comparison": {
+                "champion_metrics": {
+                    "average_precision": 0.39629999783295305,
+                    "f1": 0.4277673545966229
+                },
+                "challenger_metrics": {
+                    "average_precision": 0.3161692509616437,
+                    "f1": 0.353322528363047
+                },
+                "challenger_recall": 0.7218543046357616,
+                "f1_improvement": -0.0744448262335759,
+                "confidence_interval_95": [
+                    -0.11767499476402898,
+                    -0.032979424755901425
+                ],
+                "valid_bootstrap_replicates": 2000,
+                "skipped_bootstrap_replicates": 0,
+                "conditions": {
+                    "minimum_recall_met": true,
+                    "f1_improved": false,
+                    "positive_confidence_interval": false
+                },
+                "promotion_eligible": false
+            },
+            "decision_reason": "Drift triggered challenger training and paired evaluation. Challenger failed the promotion gate."
         },
         "2025-08": {
-            "reference_rows": 25557,
+            "reference_rows": 17448,
             "current_rows": 4211,
             "features_monitored": 16,
-            "decision_threshold": 0.5010293000922861,
-            "reference_alert_rate": 0.35782760104863637,
-            "current_alert_rate": 0.2947043457611019,
+            "decision_threshold": 0.49244614512609447,
+            "reference_alert_rate": 0.3628496102705181,
+            "current_alert_rate": 0.28449299453811444,
             "feature_monitoring": {
                 "odometer_km": {
-                    "ks_statistic": 0.06411599040949449,
-                    "reference_missing_rate": 0.0010564620260593966,
+                    "ks_statistic": 0.07996346347103568,
+                    "reference_missing_rate": 0.001203576341127923,
                     "current_missing_rate": 0.00023747328425552126
                 },
                 "km_today": {
-                    "ks_statistic": 0.011346567093820092,
-                    "reference_missing_rate": 0.003208514301365575,
+                    "ks_statistic": 0.011745370244375164,
+                    "reference_missing_rate": 0.002922971114167813,
                     "current_missing_rate": 0.0023747328425552127
                 },
                 "engine_hours_today": {
-                    "ks_statistic": 0.00998140438394246,
+                    "ks_statistic": 0.009473030885355116,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "idle_min": {
-                    "ks_statistic": 0.010079898605216853,
+                    "ks_statistic": 0.010617238905419102,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "avg_speed_kmh": {
-                    "ks_statistic": 0.007352983878252173,
+                    "ks_statistic": 0.00945850864817599,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_brake_count": {
-                    "ks_statistic": 0.007983988036036949,
+                    "ks_statistic": 0.008591706662023801,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_accel_count": {
-                    "ks_statistic": 0.009103402736542976,
+                    "ks_statistic": 0.008474276612931986,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "max_engine_temp_c": {
-                    "ks_statistic": 0.2871657446930689,
-                    "reference_missing_rate": 0.024924678170364284,
+                    "ks_statistic": 0.3898930222282986,
+                    "reference_missing_rate": 0.025905547913801008,
                     "current_missing_rate": 0.024222274994063167
                 },
                 "min_oil_pressure_kpa": {
-                    "ks_statistic": 0.03125201198283667,
-                    "reference_missing_rate": 0.022850882341432874,
+                    "ks_statistic": 0.03533530839829646,
+                    "reference_missing_rate": 0.0224094452086199,
                     "current_missing_rate": 0.025647114699596296
                 },
                 "min_battery_v": {
-                    "ks_statistic": 0.023625550162025943,
-                    "reference_missing_rate": 0.025628986187737214,
+                    "ks_statistic": 0.02820367992773748,
+                    "reference_missing_rate": 0.0255043558000917,
                     "current_missing_rate": 0.03087152695321776
                 },
                 "min_tire_pressure_kpa": {
-                    "ks_statistic": 0.008123724929796405,
-                    "reference_missing_rate": 0.020111906718315923,
+                    "ks_statistic": 0.008918845624803162,
+                    "reference_missing_rate": 0.019314534617148098,
                     "current_missing_rate": 0.024222274994063167
                 },
                 "fuel_l_per_100km": {
-                    "ks_statistic": 0.016459741122275662,
-                    "reference_missing_rate": 0.03208514301365575,
+                    "ks_statistic": 0.012345522991650149,
+                    "reference_missing_rate": 0.03249656121045392,
                     "current_missing_rate": 0.03490857278556162
                 },
                 "active_fault_codes": {
-                    "ks_statistic": 0.010950689732266428,
+                    "ks_statistic": 0.012822890442936163,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "cargo_load_pct": {
-                    "ks_statistic": 0.014960417356068123,
+                    "ks_statistic": 0.012787830196475669,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "ambient_temp_c": {
-                    "ks_statistic": 0.5522478067776048,
+                    "ks_statistic": 0.7568294256946528,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "service_age_days": {
-                    "ks_statistic": 0.0640959087675178,
-                    "reference_missing_rate": 0.0014868724811206322,
+                    "ks_statistic": 0.07594432449793886,
+                    "reference_missing_rate": 0.0014901421366345714,
                     "current_missing_rate": 0.0014248397055331276
                 }
             },
@@ -248,95 +300,133 @@
             "historical_precommit_verified": false,
             "status": "review_required",
             "batch": "2025-08",
-            "decision": "wait",
-            "decision_reason": "Investigate drift and evaluate a challenger before promotion."
+            "evaluation_rows": 2238,
+            "label_cutoff": "2025-08-18",
+            "decision": "retrain",
+            "promotion_decision": "retain_champion",
+            "candidate_training": {
+                "model": "hist_gradient_boosting",
+                "as_of": "2025-08-01",
+                "training_rows": 21744,
+                "training_start": "2025-01-01",
+                "training_end": "2025-06-03",
+                "calibration_rows": 4302,
+                "calibration_start": "2025-06-18",
+                "calibration_end": "2025-07-17",
+                "threshold": 0.09882346015049882
+            },
+            "model_comparison": {
+                "champion_metrics": {
+                    "average_precision": 0.37942879053011586,
+                    "f1": 0.39858490566037735
+                },
+                "challenger_metrics": {
+                    "average_precision": 0.3098240608378441,
+                    "f1": 0.3091076356945722
+                },
+                "challenger_recall": 0.711864406779661,
+                "f1_improvement": -0.08947726996580513,
+                "confidence_interval_95": [
+                    -0.12490437910911448,
+                    -0.053198743177632686
+                ],
+                "valid_bootstrap_replicates": 2000,
+                "skipped_bootstrap_replicates": 0,
+                "conditions": {
+                    "minimum_recall_met": true,
+                    "f1_improved": false,
+                    "positive_confidence_interval": false
+                },
+                "promotion_eligible": false
+            },
+            "decision_reason": "Drift triggered challenger training and paired evaluation. Challenger failed the promotion gate."
         },
         "2025-09": {
-            "reference_rows": 25557,
+            "reference_rows": 17448,
             "current_rows": 4320,
             "features_monitored": 16,
-            "decision_threshold": 0.5010293000922861,
-            "reference_alert_rate": 0.35782760104863637,
-            "current_alert_rate": 0.3840277777777778,
+            "decision_threshold": 0.49244614512609447,
+            "reference_alert_rate": 0.3628496102705181,
+            "current_alert_rate": 0.3736111111111111,
             "feature_monitoring": {
                 "odometer_km": {
-                    "ks_statistic": 0.07665780177566453,
-                    "reference_missing_rate": 0.0010564620260593966,
+                    "ks_statistic": 0.0898603750648874,
+                    "reference_missing_rate": 0.001203576341127923,
                     "current_missing_rate": 0.000925925925925926
                 },
                 "km_today": {
-                    "ks_statistic": 0.015616059345807926,
-                    "reference_missing_rate": 0.003208514301365575,
+                    "ks_statistic": 0.014825786266227742,
+                    "reference_missing_rate": 0.002922971114167813,
                     "current_missing_rate": 0.004398148148148148
                 },
                 "engine_hours_today": {
-                    "ks_statistic": 0.011929325733762874,
+                    "ks_statistic": 0.012236996281012796,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "idle_min": {
-                    "ks_statistic": 0.01191519609761188,
+                    "ks_statistic": 0.011753018493045997,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "avg_speed_kmh": {
-                    "ks_statistic": 0.015064338754766093,
+                    "ks_statistic": 0.014467114982933404,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_brake_count": {
-                    "ks_statistic": 0.005898960058779296,
+                    "ks_statistic": 0.007323984920271032,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_accel_count": {
-                    "ks_statistic": 0.014357938464347686,
+                    "ks_statistic": 0.014846018645881087,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "max_engine_temp_c": {
-                    "ks_statistic": 0.2538581511584045,
-                    "reference_missing_rate": 0.024924678170364284,
+                    "ks_statistic": 0.3569323708690568,
+                    "reference_missing_rate": 0.025905547913801008,
                     "current_missing_rate": 0.023842592592592592
                 },
                 "min_oil_pressure_kpa": {
-                    "ks_statistic": 0.04363035698549694,
-                    "reference_missing_rate": 0.022850882341432874,
+                    "ks_statistic": 0.03999239030158186,
+                    "reference_missing_rate": 0.0224094452086199,
                     "current_missing_rate": 0.022916666666666665
                 },
                 "min_battery_v": {
-                    "ks_statistic": 0.035845110698707605,
-                    "reference_missing_rate": 0.025628986187737214,
+                    "ks_statistic": 0.03055253175962458,
+                    "reference_missing_rate": 0.0255043558000917,
                     "current_missing_rate": 0.024305555555555556
                 },
                 "min_tire_pressure_kpa": {
-                    "ks_statistic": 0.014329790908834128,
-                    "reference_missing_rate": 0.020111906718315923,
+                    "ks_statistic": 0.01682164817412546,
+                    "reference_missing_rate": 0.019314534617148098,
                     "current_missing_rate": 0.019444444444444445
                 },
                 "fuel_l_per_100km": {
-                    "ks_statistic": 0.02207794154659548,
-                    "reference_missing_rate": 0.03208514301365575,
+                    "ks_statistic": 0.021935300030172522,
+                    "reference_missing_rate": 0.03249656121045392,
                     "current_missing_rate": 0.028703703703703703
                 },
                 "active_fault_codes": {
-                    "ks_statistic": 0.015954043901866388,
+                    "ks_statistic": 0.014081843191196652,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "cargo_load_pct": {
-                    "ks_statistic": 0.009610027476707805,
+                    "ks_statistic": 0.01424454888175658,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "ambient_temp_c": {
-                    "ks_statistic": 0.42784394251629254,
+                    "ks_statistic": 0.6342563936013041,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "service_age_days": {
-                    "ks_statistic": 0.04202507737104466,
-                    "reference_missing_rate": 0.0014868724811206322,
+                    "ks_statistic": 0.030677809708545944,
+                    "reference_missing_rate": 0.0014901421366345714,
                     "current_missing_rate": 0.0020833333333333333
                 }
             },
@@ -354,99 +444,138 @@
             "historical_precommit_verified": false,
             "status": "review_required",
             "batch": "2025-09",
-            "decision": "wait",
-            "decision_reason": "Investigate drift and evaluate a challenger before promotion."
+            "evaluation_rows": 2336,
+            "label_cutoff": "2025-09-17",
+            "decision": "retrain",
+            "promotion_decision": "retain_champion",
+            "candidate_training": {
+                "model": "hist_gradient_boosting",
+                "as_of": "2025-09-01",
+                "training_rows": 26258,
+                "training_start": "2025-01-01",
+                "training_end": "2025-07-04",
+                "calibration_rows": 4032,
+                "calibration_start": "2025-07-19",
+                "calibration_end": "2025-08-17",
+                "threshold": 0.09998312792569596
+            },
+            "model_comparison": {
+                "champion_metrics": {
+                    "average_precision": 0.25978316675940655,
+                    "f1": 0.3410301953818828
+                },
+                "challenger_metrics": {
+                    "average_precision": 0.2584846120042511,
+                    "f1": 0.3298804780876494
+                },
+                "challenger_recall": 0.7263157894736842,
+                "f1_improvement": -0.011149717294233363,
+                "confidence_interval_95": [
+                    -0.039464193028468465,
+                    0.017741786296421473
+                ],
+                "valid_bootstrap_replicates": 2000,
+                "skipped_bootstrap_replicates": 0,
+                "conditions": {
+                    "minimum_recall_met": true,
+                    "f1_improved": false,
+                    "positive_confidence_interval": false
+                },
+                "promotion_eligible": false
+            },
+            "decision_reason": "Drift triggered challenger training and paired evaluation. Challenger failed the promotion gate."
         },
         "2025-10": {
-            "reference_rows": 25557,
+            "reference_rows": 17448,
             "current_rows": 4370,
             "features_monitored": 16,
-            "decision_threshold": 0.5010293000922861,
-            "reference_alert_rate": 0.35782760104863637,
-            "current_alert_rate": 0.3750572082379863,
+            "decision_threshold": 0.49244614512609447,
+            "reference_alert_rate": 0.3628496102705181,
+            "current_alert_rate": 0.36292906178489703,
             "feature_monitoring": {
                 "odometer_km": {
-                    "ks_statistic": 0.08474284670036472,
-                    "reference_missing_rate": 0.0010564620260593966,
+                    "ks_statistic": 0.09655884436515774,
+                    "reference_missing_rate": 0.001203576341127923,
                     "current_missing_rate": 0.0013729977116704805
                 },
                 "km_today": {
-                    "ks_statistic": 0.007385241323322189,
-                    "reference_missing_rate": 0.003208514301365575,
+                    "ks_statistic": 0.007727440013567621,
+                    "reference_missing_rate": 0.002922971114167813,
                     "current_missing_rate": 0.002517162471395881
                 },
                 "engine_hours_today": {
-                    "ks_statistic": 0.008391607076710772,
+                    "ks_statistic": 0.009261858971332415,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "idle_min": {
-                    "ks_statistic": 0.010253949331547552,
+                    "ks_statistic": 0.010886641128867225,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "avg_speed_kmh": {
-                    "ks_statistic": 0.012632023057178587,
+                    "ks_statistic": 0.013252113898165718,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_brake_count": {
-                    "ks_statistic": 0.008010057654586247,
+                    "ks_statistic": 0.006585032793094511,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_accel_count": {
-                    "ks_statistic": 0.011076501585857046,
+                    "ks_statistic": 0.011701274896469105,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "max_engine_temp_c": {
-                    "ks_statistic": 0.12422523328761947,
-                    "reference_missing_rate": 0.024924678170364284,
+                    "ks_statistic": 0.21755783501016623,
+                    "reference_missing_rate": 0.025905547913801008,
                     "current_missing_rate": 0.02562929061784897
                 },
                 "min_oil_pressure_kpa": {
-                    "ks_statistic": 0.018202134317232055,
-                    "reference_missing_rate": 0.022850882341432874,
+                    "ks_statistic": 0.007971235499381002,
+                    "reference_missing_rate": 0.0224094452086199,
                     "current_missing_rate": 0.022196796338672768
                 },
                 "min_battery_v": {
-                    "ks_statistic": 0.005607869623648676,
-                    "reference_missing_rate": 0.025628986187737214,
+                    "ks_statistic": 0.010419225580982239,
+                    "reference_missing_rate": 0.0255043558000917,
                     "current_missing_rate": 0.02585812356979405
                 },
                 "min_tire_pressure_kpa": {
-                    "ks_statistic": 0.011423259215462722,
-                    "reference_missing_rate": 0.020111906718315923,
+                    "ks_statistic": 0.0131464586241119,
+                    "reference_missing_rate": 0.019314534617148098,
                     "current_missing_rate": 0.020823798627002288
                 },
                 "fuel_l_per_100km": {
-                    "ks_statistic": 0.013220698772361872,
-                    "reference_missing_rate": 0.03208514301365575,
+                    "ks_statistic": 0.012677856383924047,
+                    "reference_missing_rate": 0.03249656121045392,
                     "current_missing_rate": 0.032036613272311214
                 },
                 "active_fault_codes": {
-                    "ks_statistic": 0.010295002627500494,
+                    "ks_statistic": 0.01216720333817023,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "cargo_load_pct": {
-                    "ks_statistic": 0.013720888982486246,
+                    "ks_statistic": 0.01394037018267813,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "ambient_temp_c": {
-                    "ks_statistic": 0.21595888008757558,
+                    "ks_statistic": 0.3993285048636183,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "service_age_days": {
-                    "ks_statistic": 0.06373252980961586,
-                    "reference_missing_rate": 0.0014868724811206322,
+                    "ks_statistic": 0.049635409874367764,
+                    "reference_missing_rate": 0.0014901421366345714,
                     "current_missing_rate": 0.0006864988558352403
                 }
             },
             "alerts": [
+                "Feature drift: max_engine_temp_c",
                 "Feature drift: ambient_temp_c"
             ],
             "alert_thresholds": {
@@ -459,95 +588,133 @@
             "historical_precommit_verified": false,
             "status": "review_required",
             "batch": "2025-10",
-            "decision": "wait",
-            "decision_reason": "Investigate drift and evaluate a challenger before promotion."
+            "evaluation_rows": 2421,
+            "label_cutoff": "2025-10-18",
+            "decision": "retrain",
+            "promotion_decision": "retain_champion",
+            "candidate_training": {
+                "model": "hist_gradient_boosting",
+                "as_of": "2025-10-01",
+                "training_rows": 30278,
+                "training_start": "2025-01-01",
+                "training_end": "2025-08-03",
+                "calibration_rows": 4309,
+                "calibration_start": "2025-08-18",
+                "calibration_end": "2025-09-16",
+                "threshold": 0.1164036040630396
+            },
+            "model_comparison": {
+                "champion_metrics": {
+                    "average_precision": 0.4359287780905936,
+                    "f1": 0.419063270336894
+                },
+                "challenger_metrics": {
+                    "average_precision": 0.4321894334814837,
+                    "f1": 0.4087237479806139
+                },
+                "challenger_recall": 0.71875,
+                "f1_improvement": -0.010339522356280106,
+                "confidence_interval_95": [
+                    -0.035989399705395275,
+                    0.014375322435985287
+                ],
+                "valid_bootstrap_replicates": 2000,
+                "skipped_bootstrap_replicates": 0,
+                "conditions": {
+                    "minimum_recall_met": true,
+                    "f1_improved": false,
+                    "positive_confidence_interval": false
+                },
+                "promotion_eligible": false
+            },
+            "decision_reason": "Drift triggered challenger training and paired evaluation. Challenger failed the promotion gate."
         },
         "2025-11": {
-            "reference_rows": 25557,
+            "reference_rows": 17448,
             "current_rows": 4028,
             "features_monitored": 16,
-            "decision_threshold": 0.5010293000922861,
-            "reference_alert_rate": 0.35782760104863637,
-            "current_alert_rate": 0.46524329692154914,
+            "decision_threshold": 0.49244614512609447,
+            "reference_alert_rate": 0.3628496102705181,
+            "current_alert_rate": 0.46648460774577954,
             "feature_monitoring": {
                 "odometer_km": {
-                    "ks_statistic": 0.09265286799142822,
-                    "reference_missing_rate": 0.0010564620260593966,
+                    "ks_statistic": 0.1043789049949643,
+                    "reference_missing_rate": 0.001203576341127923,
                     "current_missing_rate": 0.0004965243296921549
                 },
                 "km_today": {
-                    "ks_statistic": 0.22321679141095313,
-                    "reference_missing_rate": 0.003208514301365575,
+                    "ks_statistic": 0.22367568091599255,
+                    "reference_missing_rate": 0.002922971114167813,
                     "current_missing_rate": 0.0019860973187686196
                 },
                 "engine_hours_today": {
-                    "ks_statistic": 0.20034137917622385,
+                    "ks_statistic": 0.2028067397998513,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "idle_min": {
-                    "ks_statistic": 0.012489499589658726,
+                    "ks_statistic": 0.012141966345621924,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "avg_speed_kmh": {
-                    "ks_statistic": 0.009102965472470914,
+                    "ks_statistic": 0.008428790761778937,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_brake_count": {
-                    "ks_statistic": 0.1806408627885896,
+                    "ks_statistic": 0.1799184707505963,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_accel_count": {
-                    "ks_statistic": 0.14672334741444237,
+                    "ks_statistic": 0.14735247353805336,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "max_engine_temp_c": {
-                    "ks_statistic": 0.026841309388307533,
-                    "reference_missing_rate": 0.024924678170364284,
+                    "ks_statistic": 0.10391154582339923,
+                    "reference_missing_rate": 0.025905547913801008,
                     "current_missing_rate": 0.027060575968222443
                 },
                 "min_oil_pressure_kpa": {
-                    "ks_statistic": 0.06093808759457675,
-                    "reference_missing_rate": 0.022850882341432874,
+                    "ks_statistic": 0.06271657054800711,
+                    "reference_missing_rate": 0.0224094452086199,
                     "current_missing_rate": 0.023088381330685203
                 },
                 "min_battery_v": {
-                    "ks_statistic": 0.042891434653022475,
-                    "reference_missing_rate": 0.025628986187737214,
+                    "ks_statistic": 0.037319198048619495,
+                    "reference_missing_rate": 0.0255043558000917,
                     "current_missing_rate": 0.025074478649453825
                 },
                 "min_tire_pressure_kpa": {
-                    "ks_statistic": 0.009504854278231112,
-                    "reference_missing_rate": 0.020111906718315923,
+                    "ks_statistic": 0.007938240190104362,
+                    "reference_missing_rate": 0.019314534617148098,
                     "current_missing_rate": 0.01737835153922542
                 },
                 "fuel_l_per_100km": {
-                    "ks_statistic": 0.08029735270100524,
-                    "reference_missing_rate": 0.03208514301365575,
+                    "ks_statistic": 0.08015471118458228,
+                    "reference_missing_rate": 0.03249656121045392,
                     "current_missing_rate": 0.03326713008937438
                 },
                 "active_fault_codes": {
-                    "ks_statistic": 0.019235242180582035,
+                    "ks_statistic": 0.0173630414699123,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "cargo_load_pct": {
-                    "ks_statistic": 0.3565428101035056,
+                    "ks_statistic": 0.35787355316999253,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "ambient_temp_c": {
-                    "ks_statistic": 0.19926913180689743,
+                    "ks_statistic": 0.135403049811339,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "service_age_days": {
-                    "ks_statistic": 0.07632795101082768,
-                    "reference_missing_rate": 0.0014868724811206322,
+                    "ks_statistic": 0.07164448692350467,
+                    "reference_missing_rate": 0.0014901421366345714,
                     "current_missing_rate": 0.001737835153922542
                 }
             },
@@ -567,102 +734,139 @@
             "historical_precommit_verified": false,
             "status": "review_required",
             "batch": "2025-11",
-            "decision": "wait",
-            "decision_reason": "Investigate drift and evaluate a challenger before promotion."
+            "evaluation_rows": 2097,
+            "label_cutoff": "2025-11-17",
+            "decision": "retrain",
+            "promotion_decision": "retain_champion",
+            "candidate_training": {
+                "model": "hist_gradient_boosting",
+                "as_of": "2025-11-01",
+                "training_rows": 34753,
+                "training_start": "2025-01-01",
+                "training_end": "2025-09-03",
+                "calibration_rows": 4224,
+                "calibration_start": "2025-09-18",
+                "calibration_end": "2025-10-17",
+                "threshold": 0.11014044809461769
+            },
+            "model_comparison": {
+                "champion_metrics": {
+                    "average_precision": 0.4423812829467743,
+                    "f1": 0.4452773613193403
+                },
+                "challenger_metrics": {
+                    "average_precision": 0.44017278308394026,
+                    "f1": 0.4525660964230171
+                },
+                "challenger_recall": 0.8038674033149171,
+                "f1_improvement": 0.00728873510367678,
+                "confidence_interval_95": [
+                    -0.01542092793183828,
+                    0.02940364663987917
+                ],
+                "valid_bootstrap_replicates": 2000,
+                "skipped_bootstrap_replicates": 0,
+                "conditions": {
+                    "minimum_recall_met": true,
+                    "f1_improved": true,
+                    "positive_confidence_interval": false
+                },
+                "promotion_eligible": false
+            },
+            "decision_reason": "Drift triggered challenger training and paired evaluation. Challenger failed the promotion gate."
         },
         "2025-12": {
-            "reference_rows": 25557,
+            "reference_rows": 17448,
             "current_rows": 2447,
             "features_monitored": 16,
-            "decision_threshold": 0.5010293000922861,
-            "reference_alert_rate": 0.35782760104863637,
-            "current_alert_rate": 0.47691050265631385,
+            "decision_threshold": 0.49244614512609447,
+            "reference_alert_rate": 0.3628496102705181,
+            "current_alert_rate": 0.4814058030241112,
             "feature_monitoring": {
                 "odometer_km": {
-                    "ks_statistic": 0.10429746974612839,
-                    "reference_missing_rate": 0.0010564620260593966,
+                    "ks_statistic": 0.11681003770040224,
+                    "reference_missing_rate": 0.001203576341127923,
                     "current_missing_rate": 0.0012259910093992644
                 },
                 "km_today": {
-                    "ks_statistic": 0.22056592366807165,
-                    "reference_missing_rate": 0.003208514301365575,
+                    "ks_statistic": 0.22039995368565507,
+                    "reference_missing_rate": 0.002922971114167813,
                     "current_missing_rate": 0.0016346546791990192
                 },
                 "engine_hours_today": {
-                    "ks_statistic": 0.19060974132214925,
+                    "ks_statistic": 0.19308922752448193,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "idle_min": {
-                    "ks_statistic": 0.021281004299803175,
+                    "ks_statistic": 0.021463344780038307,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "avg_speed_kmh": {
-                    "ks_statistic": 0.014725579795279276,
+                    "ks_statistic": 0.013081945216583318,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_brake_count": {
-                    "ks_statistic": 0.17204878015005892,
+                    "ks_statistic": 0.17132638811206563,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "harsh_accel_count": {
-                    "ks_statistic": 0.14673846431781878,
+                    "ks_statistic": 0.14736759044142977,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "max_engine_temp_c": {
-                    "ks_statistic": 0.10399630771429513,
-                    "reference_missing_rate": 0.024924678170364284,
+                    "ks_statistic": 0.029079550204712534,
+                    "reference_missing_rate": 0.025905547913801008,
                     "current_missing_rate": 0.026971802206783815
                 },
                 "min_oil_pressure_kpa": {
-                    "ks_statistic": 0.06545097276487177,
-                    "reference_missing_rate": 0.022850882341432874,
+                    "ks_statistic": 0.06223029752441517,
+                    "reference_missing_rate": 0.0224094452086199,
                     "current_missing_rate": 0.027380465876583573
                 },
                 "min_battery_v": {
-                    "ks_statistic": 0.06147030253329894,
-                    "reference_missing_rate": 0.025628986187737214,
+                    "ks_statistic": 0.05814176445642716,
+                    "reference_missing_rate": 0.0255043558000917,
                     "current_missing_rate": 0.029423784225582346
                 },
                 "min_tire_pressure_kpa": {
-                    "ks_statistic": 0.015394710377882093,
-                    "reference_missing_rate": 0.020111906718315923,
+                    "ks_statistic": 0.013634420911367351,
+                    "reference_missing_rate": 0.019314534617148098,
                     "current_missing_rate": 0.024111156518185534
                 },
                 "fuel_l_per_100km": {
-                    "ks_statistic": 0.07064410662778181,
-                    "reference_missing_rate": 0.03208514301365575,
+                    "ks_statistic": 0.07010126423934399,
+                    "reference_missing_rate": 0.03249656121045392,
                     "current_missing_rate": 0.033919084593379646
                 },
                 "active_fault_codes": {
-                    "ks_statistic": 0.008134976667538263,
+                    "ks_statistic": 0.010007177378207999,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "cargo_load_pct": {
-                    "ks_statistic": 0.3482905163916474,
+                    "ks_statistic": 0.35001663885093,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "ambient_temp_c": {
-                    "ks_statistic": 0.32257555045071085,
+                    "ks_statistic": 0.11724143309973356,
                     "reference_missing_rate": 0.0,
                     "current_missing_rate": 0.0
                 },
                 "service_age_days": {
-                    "ks_statistic": 0.07916546119578827,
-                    "reference_missing_rate": 0.0014868724811206322,
+                    "ks_statistic": 0.0865242527789516,
+                    "reference_missing_rate": 0.0014901421366345714,
                     "current_missing_rate": 0.0012259910093992644
                 }
             },
             "alerts": [
                 "Feature drift: km_today",
                 "Feature drift: cargo_load_pct",
-                "Feature drift: ambient_temp_c",
                 "Maintenance alert rate changed"
             ],
             "alert_thresholds": {
@@ -675,8 +879,46 @@
             "historical_precommit_verified": false,
             "status": "review_required",
             "batch": "2025-12",
-            "decision": "wait",
-            "decision_reason": "Investigate drift and evaluate a challenger before promotion."
+            "evaluation_rows": 2447,
+            "label_cutoff": "2025-12-18",
+            "decision": "retrain",
+            "promotion_decision": "retain_champion",
+            "candidate_training": {
+                "model": "hist_gradient_boosting",
+                "as_of": "2025-12-01",
+                "training_rows": 39058,
+                "training_start": "2025-01-01",
+                "training_end": "2025-10-03",
+                "calibration_rows": 4046,
+                "calibration_start": "2025-10-18",
+                "calibration_end": "2025-11-16",
+                "threshold": 0.1200917401207781
+            },
+            "model_comparison": {
+                "champion_metrics": {
+                    "average_precision": 0.5356646216181814,
+                    "f1": 0.48960190136660725
+                },
+                "challenger_metrics": {
+                    "average_precision": 0.5487680916346162,
+                    "f1": 0.510899182561308
+                },
+                "challenger_recall": 0.7425742574257426,
+                "f1_improvement": 0.0212972811947007,
+                "confidence_interval_95": [
+                    -0.0047297056410361814,
+                    0.04768407101610454
+                ],
+                "valid_bootstrap_replicates": 2000,
+                "skipped_bootstrap_replicates": 0,
+                "conditions": {
+                    "minimum_recall_met": true,
+                    "f1_improved": true,
+                    "positive_confidence_interval": false
+                },
+                "promotion_eligible": false
+            },
+            "decision_reason": "Drift triggered challenger training and paired evaluation. Challenger failed the promotion gate."
         }
     }
 }

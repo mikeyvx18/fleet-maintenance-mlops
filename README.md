@@ -32,7 +32,7 @@ intended as a maintenance screening tool.
 | 6 | Model serving | [FastAPI](fleet/api.py), [Serving benchmark](reports/serving_latency_comparison.json) | Verified |
 | 7 | Tests and CI | [Tests](tests/), [CI workflow](.github/workflows/fleet-project-ci.yml) | 24 tests passed |
 | 8 | Orchestrated pipeline | [Pipeline](scripts/run_pipeline.py) | 14/14 stages passed |
-| 9 | Drift and decisions | [Monitoring](fleet/monitoring.py), [Monthly evidence](reports/monthly_monitoring.json) | Retrospective monitoring; no monthly retraining |
+| 9 | Drift and decisions | [Monitoring](fleet/monitoring.py), [Monthly evidence](reports/monthly_monitoring.json) | Chronological retrospective replay; verified |
 | 10 | Model card and threat model | [Model card](docs/MODEL_CARD.md), [Threat model](docs/threat_model.md) | Documented |
 | Extra | Load test and latency budget | [Load test results](reports/load_test_results.json) | 800 successful requests |
 
@@ -380,38 +380,34 @@ as historical development and validation evidence.
 
 ## Monthly Monitoring and Decisions
 
-| Month | Records | Alerts | Decision |
-|---|---:|---:|---|
-| July | 4453 | 2 | Wait; investigate temperature drift |
-| August | 4211 | 2 | Wait; investigate temperature drift |
-| September | 4320 | 2 | Wait; investigate temperature drift |
-| October | 4370 | 1 | Wait; investigate ambient temperature |
-| November | 4028 | 4 | Wait; investigate usage changes |
-| December | 2447 | 4 | Wait; investigate usage changes |
+| Month | Records | Alerts | Action | Promotion decision |
+|---|---:|---:|---|---|
+| 2025-07 | 4453 | 2 | retrain | retain champion |
+| 2025-08 | 4211 | 2 | retrain | retain champion |
+| 2025-09 | 4320 | 2 | retrain | retain champion |
+| 2025-10 | 4370 | 2 | retrain | retain champion |
+| 2025-11 | 4028 | 4 | retrain | retain champion |
+| 2025-12 | 2447 | 3 | retrain | retain champion |
 
-Alert thresholds:
+Alert rules:
 
 - KS statistic >= 0.20.
 - Missing-value increase >= 5 percentage points.
 - Prediction alert-rate change >= 10 percentage points.
 
-Both challengers failed the promotion gate.
-Logistic Regression remains the champion.
+The replay trains an initial Logistic Regression model before July and evaluates fresh challengers using historical training and calibration partitions with 14-day label maturity.
+
+All six challengers failed the promotion gate. The replay champion was retained and the deployed model was not modified.
+
+This is a retrospective simulation, not historical live deployment. Historical rule precommit timing remains unverified.
 
 Run monthly monitoring:
 
     python -m fleet.monitoring --monthly
 
-Evidence:
+Evidence: [Monthly monitoring and paired comparisons](reports/monthly_monitoring.json), [Rules](rules.yaml).
 
-- [Monthly monitoring](reports/monthly_monitoring.json)
-- [Challenger comparison](reports/challenger_comparison.json)
-- [Monitoring rules](rules.yaml)
-
-Monitoring is retrospective. Some replay months were
-included in champion training. Only label-eligible
-records were monitored. New monthly retraining was
-not performed.
+Latest regression verification: 14/14 pipeline stages in 182.13 seconds and 24/24 tests in 3.50 seconds, using an isolated clone with the updated modules, existing Python environment and local course datasets.
 
 ## Limitations and Responsible Use
 

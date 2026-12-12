@@ -179,58 +179,23 @@ def validate_inputs(predictions, thresholds):
         )
 
 
-def main():
-    if not PREDICTIONS_FILE.exists():
-        raise FileNotFoundError(
-            f"Validation predictions not found: {PREDICTIONS_FILE}"
-        )
-
-    if not THRESHOLDS_FILE.exists():
-        raise FileNotFoundError(
-            f"Recall-constrained thresholds not found: {THRESHOLDS_FILE}"
-        )
-
-    REPORTS.mkdir(parents=True, exist_ok=True)
-
-    predictions = pd.read_csv(PREDICTIONS_FILE)
-    thresholds = pd.read_csv(THRESHOLDS_FILE)
-
-    validate_inputs(predictions, thresholds)
-
-    threshold_map = {"dummy_baseline": 0.5}
-
-    for row in thresholds.itertuples(index=False):
-        threshold_map[row.model] = float(row.threshold)
-
-    y = predictions[TARGET].to_numpy(dtype=int)
-    vehicle_ids = predictions["vehicle_id"].to_numpy()
-
-    model_names = list(PROBABILITY_COLUMNS)
-
-    probabilities = {
-        model: predictions[column].to_numpy(dtype=float)
-        for model, column in PROBABILITY_COLUMNS.items()
-    }
-
+def paired_bootstrap_metrics(
+    y, vehicle_ids, probabilities, threshold_map,
+    replicates=BOOTSTRAP_REPLICATES,
+    random_state=RANDOM_STATE,
+    minimum_valid_replicates=MINIMUM_VALID_REPLICATES,
+):
+    """Compare models using shared vehicle-cluster resamples."""
+    model_names = list(probabilities)
     # Build vehicle-level row-index groups.
-    unique_vehicles = predictions["vehicle_id"].unique()
+    unique_vehicles = pd.unique(vehicle_ids)
 
     vehicle_indices = {
         vehicle: np.flatnonzero(vehicle_ids == vehicle)
         for vehicle in unique_vehicles
     }
 
-    rng = np.random.default_rng(RANDOM_STATE)
-
-    # Calculate observed validation metrics.
-    observed = {}
-
-    for model in model_names:
-        observed[model] = calculate_metrics(
-            y,
-            probabilities[model],
-            threshold_map[model],
-        )
+    rng = np.random.default_rng(random_state)
 
     # Store results for each valid bootstrap replicate.
     bootstrap_results = {
@@ -248,7 +213,7 @@ def main():
     print("PAIRED VEHICLE-CLUSTER BOOTSTRAP")
     print("=" * 70)
 
-    for replicate in range(BOOTSTRAP_REPLICATES):
+    for replicate in range(replicates):
         sampled_vehicles = rng.choice(
             unique_vehicles,
             size=len(unique_vehicles),
@@ -285,12 +250,67 @@ def main():
 
         valid_replicates += 1
 
-    if valid_replicates < MINIMUM_VALID_REPLICATES:
+    if valid_replicates < minimum_valid_replicates:
         raise RuntimeError(
             "Insufficient valid paired bootstrap replicates: "
             f"{valid_replicates}. Required: "
-            f"{MINIMUM_VALID_REPLICATES}."
+            f"{minimum_valid_replicates}."
         )
+
+
+    return bootstrap_results, valid_replicates, skipped_replicates
+
+
+def main():
+    if not PREDICTIONS_FILE.exists():
+        raise FileNotFoundError(
+            f"Validation predictions not found: {PREDICTIONS_FILE}"
+        )
+
+    if not THRESHOLDS_FILE.exists():
+        raise FileNotFoundError(
+            f"Recall-constrained thresholds not found: {THRESHOLDS_FILE}"
+        )
+
+    REPORTS.mkdir(parents=True, exist_ok=True)
+
+    predictions = pd.read_csv(PREDICTIONS_FILE)
+    thresholds = pd.read_csv(THRESHOLDS_FILE)
+
+    validate_inputs(predictions, thresholds)
+
+    threshold_map = {"dummy_baseline": 0.5}
+
+    for row in thresholds.itertuples(index=False):
+        threshold_map[row.model] = float(row.threshold)
+
+    y = predictions[TARGET].to_numpy(dtype=int)
+    vehicle_ids = predictions["vehicle_id"].to_numpy()
+
+    model_names = list(PROBABILITY_COLUMNS)
+
+    probabilities = {
+        model: predictions[column].to_numpy(dtype=float)
+        for model, column in PROBABILITY_COLUMNS.items()
+    }
+
+    unique_vehicles = predictions["vehicle_id"].unique()
+
+    # Calculate observed validation metrics.
+    observed = {}
+
+    for model in model_names:
+        observed[model] = calculate_metrics(
+            y,
+            probabilities[model],
+            threshold_map[model],
+        )
+
+    bootstrap_results, valid_replicates, skipped_replicates = (
+        paired_bootstrap_metrics(
+            y, vehicle_ids, probabilities, threshold_map
+        )
+    )
 
     # Compare every pair of models using paired bootstrap differences.
     comparison_rows = []

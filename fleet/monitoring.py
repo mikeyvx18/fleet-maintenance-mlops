@@ -2,9 +2,18 @@ import argparse
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import yaml
 from scipy.stats import ks_2samp
+from sklearn.metrics import recall_score
+
+from fleet.train_models import build_models, TARGET
+from fleet.tune_thresholds import optimize_thresholds
+from fleet.paired_model_comparison import (
+    paired_bootstrap_metrics,
+    calculate_metrics,
+)
 
 from fleet.api import FEATURES, model, DECISION_THRESHOLD
 
@@ -39,7 +48,9 @@ def load_features(path):
     return frame[FEATURES].apply(pd.to_numeric)
 
 
-def compare_features(reference, current):
+def compare_features(reference, current, predictor=None, threshold=None):
+    predictor = model if predictor is None else predictor
+    threshold = DECISION_THRESHOLD if threshold is None else threshold
 
     alerts = []
     feature_results = {}
@@ -71,14 +82,14 @@ def compare_features(reference, current):
             "current_missing_rate": cur_missing
         }
 
-    ref_probs = model.predict_proba(reference)[:, 1]
-    cur_probs = model.predict_proba(current)[:, 1]
+    ref_probs = predictor.predict_proba(reference)[:, 1]
+    cur_probs = predictor.predict_proba(current)[:, 1]
 
     ref_rate = float(
-        (ref_probs >= DECISION_THRESHOLD).mean()
+        (ref_probs >= threshold).mean()
     )
     cur_rate = float(
-        (cur_probs >= DECISION_THRESHOLD).mean()
+        (cur_probs >= threshold).mean()
     )
 
     if abs(cur_rate - ref_rate) >= ALERT_RATE_LIMIT:
@@ -88,7 +99,7 @@ def compare_features(reference, current):
         "reference_rows": len(reference),
         "current_rows": len(current),
         "features_monitored": len(FEATURES),
-        "decision_threshold": DECISION_THRESHOLD,
+        "decision_threshold": threshold,
         "reference_alert_rate": ref_rate,
         "current_alert_rate": cur_rate,
         "feature_monitoring": feature_results,
@@ -204,72 +215,276 @@ def compare_challengers():
     return results
 
 
+
+def historical_partitions(dataset, as_of):
+    """Use only labels fully matured before the simulated date."""
+
+    horizon = pd.Timedelta(
+        days=RULES["prediction"]["horizon_days"]
+    )
+
+    calibration_end = as_of - horizon
+    calibration_start = calibration_end - pd.Timedelta(days=30)
+    training_end = calibration_start - horizon
+
+    training = dataset.loc[
+        dataset["date"] < training_end
+    ].copy()
+
+    calibration = dataset.loc[
+        (dataset["date"] >= calibration_start)
+        & (dataset["date"] < calibration_end)
+    ].copy()
+
+    for partition in (training, calibration):
+        if partition.empty or partition[TARGET].nunique() != 2:
+            raise ValueError("Insufficient historical labeled data.")
+
+    assert training["date"].max() + horizon < calibration["date"].min()
+    assert calibration["date"].max() + horizon < as_of
+
+    return training, calibration
+
+
+def fit_replay_model(dataset, as_of, name):
+    training, calibration = historical_partitions(dataset, as_of)
+
+    predictor = build_models()[name]
+    predictor.fit(training[FEATURES], training[TARGET])
+
+    probabilities = predictor.predict_proba(
+        calibration[FEATURES]
+    )[:, 1]
+
+    threshold = optimize_thresholds(
+        calibration[TARGET],
+        probabilities,
+        name,
+        RULES["promotion"]["minimum_recall"]
+    )[-1]
+
+    metadata = {
+        "model": name,
+        "as_of": str(as_of.date()),
+        "training_rows": len(training),
+        "training_start": str(training["date"].min().date()),
+        "training_end": str(training["date"].max().date()),
+        "calibration_rows": len(calibration),
+        "calibration_start": str(calibration["date"].min().date()),
+        "calibration_end": str(calibration["date"].max().date()),
+        "threshold": float(threshold)
+    }
+
+    return predictor, float(threshold), metadata
+
+
 def monitor_monthly():
-    challengers = compare_challengers()
+    validation_challengers = compare_challengers()
 
     dataset = pd.read_csv(
         ROOT / "artifacts/processed/features_dataset.csv",
         parse_dates=["date"]
+    ).sort_values(["date", "vehicle_id"])
+
+    horizon = pd.Timedelta(
+        days=RULES["prediction"]["horizon_days"]
     )
 
-    months = dataset["date"].dt.to_period("M")
+    initial_date = pd.Timestamp("2025-07-01")
 
-    reference = dataset.loc[
-        months < pd.Period("2025-07"), FEATURES
-    ].apply(pd.to_numeric)
+    champion, champion_threshold, champion_metadata = (
+        fit_replay_model(
+            dataset, initial_date, "logistic_regression"
+        )
+    )
 
-    if reference.empty:
-        raise ValueError("Historical reference is empty.")
+    initial_training, _ = historical_partitions(
+        dataset, initial_date
+    )
+
+    reference = initial_training[FEATURES]
 
     reports = {}
 
     for month in pd.period_range(
         "2025-07", "2025-12", freq="M"
     ):
+        batch_start = month.start_time
+        next_month = (month + 1).start_time
+
         current = dataset.loc[
-            months == month, FEATURES
-        ].apply(pd.to_numeric)
+            (dataset["date"] >= batch_start)
+            & (dataset["date"] < next_month)
+        ].copy()
 
         if current.empty:
             raise ValueError(f"Missing monthly data: {month}")
 
-        report = compare_features(reference, current)
+        report = compare_features(
+            reference,
+            current[FEATURES],
+            champion,
+            champion_threshold
+        )
+
+        # Only evaluate outcomes mature by the end of the batch.
+        evaluation = current.loc[
+            current["date"] + horizon < next_month
+        ].copy()
 
         report["batch"] = str(month)
-        report["decision"] = "wait"
-        report["decision_reason"] = (
-            "Investigate drift and evaluate a challenger before promotion."
-            if report["alerts"]
-            else "No monitoring thresholds exceeded."
+        report["evaluation_rows"] = len(evaluation)
+        report["label_cutoff"] = str(
+            (next_month - horizon).date()
         )
+        report["decision"] = "wait"
+        report["promotion_decision"] = "retain_champion"
+
+        if not report["alerts"]:
+            report["decision_reason"] = "No drift thresholds exceeded."
+
+        elif evaluation.empty or evaluation[TARGET].nunique() != 2:
+            report["decision_reason"] = (
+                "Drift detected, but insufficient mature labels."
+            )
+
+        else:
+            candidate, candidate_threshold, candidate_metadata = (
+                fit_replay_model(
+                    dataset,
+                    batch_start,
+                    "hist_gradient_boosting"
+                )
+            )
+
+            y = evaluation[TARGET].to_numpy(dtype=int)
+            vehicles = evaluation["vehicle_id"].to_numpy()
+
+            probabilities = {
+                "champion": champion.predict_proba(
+                    evaluation[FEATURES]
+                )[:, 1],
+                "challenger": candidate.predict_proba(
+                    evaluation[FEATURES]
+                )[:, 1]
+            }
+
+            thresholds = {
+                "champion": champion_threshold,
+                "challenger": candidate_threshold
+            }
+
+            metrics = {
+                name: calculate_metrics(
+                    y, values, thresholds[name]
+                )
+                for name, values in probabilities.items()
+            }
+
+            candidate_recall = float(recall_score(
+                y,
+                probabilities["challenger"] >= candidate_threshold,
+                zero_division=0
+            ))
+
+            bootstrap, valid, skipped = paired_bootstrap_metrics(
+                y,
+                vehicles,
+                probabilities,
+                thresholds,
+                replicates=RULES["paired_comparison"]["replicates"],
+                random_state=RULES["paired_comparison"]["random_state"]
+            )
+
+            differences = (
+                np.asarray(bootstrap["challenger"]["f1"])
+                - np.asarray(bootstrap["champion"]["f1"])
+            )
+
+            confidence = RULES["paired_comparison"]["confidence_level"]
+            tail = (1 - confidence) * 50
+
+            lower, upper = np.percentile(
+                differences, [tail, 100 - tail]
+            )
+
+            improvement = (
+                metrics["challenger"]["f1"]
+                - metrics["champion"]["f1"]
+            )
+
+            conditions = {
+                "minimum_recall_met": bool(
+                    candidate_recall >= RULES["promotion"]["minimum_recall"]
+                ),
+                "f1_improved": bool(improvement > 0),
+                "positive_confidence_interval": bool(lower > 0)
+            }
+
+            eligible = all(conditions.values())
+
+            report["candidate_training"] = candidate_metadata
+            report["model_comparison"] = {
+                "champion_metrics": metrics["champion"],
+                "challenger_metrics": metrics["challenger"],
+                "challenger_recall": candidate_recall,
+                "f1_improvement": float(improvement),
+                "confidence_interval_95": [
+                    float(lower), float(upper)
+                ],
+                "valid_bootstrap_replicates": valid,
+                "skipped_bootstrap_replicates": skipped,
+                "conditions": conditions,
+                "promotion_eligible": eligible
+            }
+
+            report["decision"] = "retrain"
+            report["promotion_decision"] = (
+                "pending_human_approval"
+                if eligible else "retain_champion"
+            )
+
+            report["decision_reason"] = (
+                "Drift triggered challenger training and paired evaluation. "
+                + (
+                    "Promotion requires human approval."
+                    if eligible else
+                    "Challenger failed the promotion gate."
+                )
+            )
 
         reports[str(month)] = report
 
         print(
             f"{month}: {len(current)} rows | "
             f"{len(report['alerts'])} alerts | "
-            f"{report['status']}"
+            f"{report['decision']} | "
+            f"{report['promotion_decision']}"
         )
-
-        for alert in report["alerts"]:
-            print("  -", alert)
 
     output = OUTPUT.parent / "monthly_monitoring.json"
     output.parent.mkdir(parents=True, exist_ok=True)
 
     output.write_text(json.dumps({
-        "analysis_type": "retrospective_replay",
-        "reference_period": "January-June 2025",
+        "analysis_type": "chronological_retrospective_replay",
+        "initial_replay_champion": champion_metadata,
+        "reference_period": "Initial historical training partition",
+        "historical_precommit_verified": False,
+        "automatic_promotion": False,
+        "deployment_modified": False,
         "limitation": (
-            "The current champion was trained using some replay months. "
-            "Only label-eligible feature records are monitored. "
-            "This is not historical live monitoring."
+            "Retrospective simulation using the fully ingested dataset. "
+            "Training and calibration labels respect simulated date cutoffs. "
+            "Only label-eligible features are monitored. "
+            "Preprocessing and model choices were developed retrospectively. "
+            "No live historical deployment or independent prospective "
+            "validation is claimed."
         ),
-        "challenger_comparison": challengers,
+        "original_validation_challenger_comparison": validation_challengers,
         "months": reports
-    }, indent=4))
+    }, indent=4) + "\n")
 
-    print("MONTHLY MONITORING COMPLETED")
+    print("CHRONOLOGICAL MONTHLY MONITORING COMPLETED")
 
 
 def main():
