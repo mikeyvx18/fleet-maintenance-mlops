@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -15,7 +16,17 @@ from fleet.paired_model_comparison import (
     calculate_metrics,
 )
 
-from fleet.api import FEATURES, model, DECISION_THRESHOLD
+from fleet.features import clean_feature_values
+from fleet.promotion import promotion_conditions
+
+# Explicit schema, checked against the saved fitted features and deployed API.
+FEATURES = [
+    "odometer_km", "km_today", "engine_hours_today", "idle_min",
+    "avg_speed_kmh", "harsh_brake_count", "harsh_accel_count",
+    "max_engine_temp_c", "min_oil_pressure_kpa", "min_battery_v",
+    "min_tire_pressure_kpa", "fuel_l_per_100km", "active_fault_codes",
+    "cargo_load_pct", "ambient_temp_c", "service_age_days",
+]
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +50,12 @@ ALERT_RATE_LIMIT = float(
 )
 
 
+def reaches_limit(value, limit):
+    # Inclusive comparison without losing exact percentage-point boundaries
+    # to floating-point subtraction.
+    return value >= limit or bool(np.isclose(value, limit, rtol=0, atol=1e-12))
+
+
 def load_features(path):
     frame = pd.read_csv(path)
 
@@ -49,8 +66,23 @@ def load_features(path):
 
 
 def compare_features(reference, current, predictor=None, threshold=None):
-    predictor = model if predictor is None else predictor
-    threshold = DECISION_THRESHOLD if threshold is None else threshold
+    if predictor is None or threshold is None:
+        from fleet import api
+        if list(api.FEATURES) != FEATURES:
+            raise ValueError("Monitoring and deployed feature schemas differ.")
+        predictor = api.model if predictor is None else predictor
+        threshold = api.DECISION_THRESHOLD if threshold is None else threshold
+    if not 0 <= threshold <= 1:
+        raise ValueError("Invalid monitoring threshold.")
+    for frame in (reference, current):
+        if frame.empty:
+            raise ValueError("Monitoring dataset is empty.")
+        if not set(FEATURES).issubset(frame.columns):
+            raise ValueError("Missing monitoring features.")
+        if np.isinf(frame[FEATURES].to_numpy(dtype=float)).any():
+            raise ValueError("Non-finite monitoring features.")
+    reference = reference[FEATURES]
+    current = current[FEATURES]
 
     alerts = []
     feature_results = {}
@@ -70,10 +102,10 @@ def compare_features(reference, current, predictor=None, threshold=None):
                 ks_2samp(ref.dropna(), cur.dropna()).statistic
             )
 
-            if drift >= DRIFT_LIMIT:
+            if reaches_limit(drift, DRIFT_LIMIT):
                 alerts.append(f"Feature drift: {feature}")
 
-        if cur_missing - ref_missing >= MISSING_LIMIT:
+        if reaches_limit(cur_missing - ref_missing, MISSING_LIMIT):
             alerts.append(f"Missing-value increase: {feature}")
 
         feature_results[feature] = {
@@ -92,7 +124,7 @@ def compare_features(reference, current, predictor=None, threshold=None):
         (cur_probs >= threshold).mean()
     )
 
-    if abs(cur_rate - ref_rate) >= ALERT_RATE_LIMIT:
+    if reaches_limit(abs(cur_rate - ref_rate), ALERT_RATE_LIMIT):
         alerts.append("Maintenance alert rate changed")
 
     report = {
@@ -178,12 +210,9 @@ def compare_challengers():
 
         recall = float(candidate["recall"])
 
-        conditions = {
-            "minimum_recall_met":
-                recall >= RULES["promotion"]["minimum_recall"],
-            "f1_improved": difference > 0,
-            "positive_confidence_interval": lower > 0
-        }
+        conditions = promotion_conditions(
+            recall, difference, lower, upper, RULES["promotion"]["minimum_recall"]
+        )
 
         eligible = all(conditions.values())
 
@@ -278,6 +307,62 @@ def fit_replay_model(dataset, as_of, name):
     return predictor, float(threshold), metadata
 
 
+def monitoring_population(telemetry, labeled):
+    """Monitor all cleaned telemetry; never fabricate a target for recent rows."""
+    cleaned, _ = clean_feature_values(telemetry)
+    population = cleaned[["date", "vehicle_id", *FEATURES]].copy()
+    if population.duplicated(["date", "vehicle_id"]).any():
+        raise ValueError("Duplicate monitoring vehicle/date keys.")
+    if labeled.duplicated(["date", "vehicle_id"]).any():
+        raise ValueError("Duplicate labeled vehicle/date keys.")
+    # The two routes must generate identical features for every labeled row.
+    keys = ["date", "vehicle_id"]
+    left = labeled.set_index(keys)[FEATURES].sort_index()
+    right = population.set_index(keys)[FEATURES].reindex(left.index)
+    if not left.index.isin(population.set_index(keys).index).all():
+        raise ValueError("Labeled rows absent from monitoring telemetry.")
+    pd.testing.assert_frame_equal(left, right, check_dtype=False,
+                                  check_exact=False, rtol=1e-9, atol=1e-9)
+    return population
+
+
+def log_monthly_evidence(report):
+    """Record monthly decisions as nested MLflow runs, not deployments."""
+    import mlflow
+
+    mlflow.set_tracking_uri((ROOT / "mlruns").resolve().as_uri())
+    mlflow.set_experiment("fleet-maintenance-final-project")
+    with mlflow.start_run(run_name="monthly-monitoring-replay") as parent:
+        mlflow.set_tags({"analysis_type": "retrospective_replay",
+                         "historical_precommit_verified": "false",
+                         "deployment_modified": "false"})
+        mlflow.log_param("policy_sha256", report["policy_sha256"])
+        mlflow.log_artifact(str(ROOT / "rules.yaml"), artifact_path="policy")
+        report["mlflow_run_id"] = parent.info.run_id
+        for month, decision in report["months"].items():
+            with mlflow.start_run(run_name=f"replay-{month}", nested=True) as run:
+                decision["mlflow_run_id"] = run.info.run_id
+                mlflow.log_params({"batch": month, "decision": decision["decision"],
+                                   "promotion_decision": decision["promotion_decision"],
+                                   "policy_sha256": report["policy_sha256"]})
+                mlflow.log_metrics({"monitored_rows": decision["current_rows"],
+                                    "evaluation_rows": decision["evaluation_rows"],
+                                    "alerts": len(decision["alerts"]),
+                                    "alert_rate": decision["current_alert_rate"]})
+                comparison = decision.get("model_comparison")
+                if comparison:
+                    mlflow.log_metrics({
+                        "champion_f1": comparison["champion_metrics"]["f1"],
+                        "challenger_f1": comparison["challenger_metrics"]["f1"],
+                        "challenger_recall": comparison["challenger_recall"],
+                        "f1_gain": comparison["f1_improvement"],
+                        "ci_lower": comparison["confidence_interval_95"][0],
+                        "ci_upper": comparison["confidence_interval_95"][1],
+                    })
+                mlflow.log_dict(decision, "monthly_decision.json")
+        mlflow.log_dict(report, "monthly_monitoring.json")
+
+
 def monitor_monthly():
     validation_challengers = compare_challengers()
 
@@ -285,6 +370,11 @@ def monitor_monthly():
         ROOT / "artifacts/processed/features_dataset.csv",
         parse_dates=["date"]
     ).sort_values(["date", "vehicle_id"])
+
+    telemetry = pd.read_csv(
+        ROOT / "artifacts/processed/telemetry_clean.csv", parse_dates=["date"]
+    )
+    population = monitoring_population(telemetry, dataset)
 
     horizon = pd.Timedelta(
         days=RULES["prediction"]["horizon_days"]
@@ -312,7 +402,11 @@ def monitor_monthly():
         batch_start = month.start_time
         next_month = (month + 1).start_time
 
-        current = dataset.loc[
+        current = population.loc[
+            (population["date"] >= batch_start)
+            & (population["date"] < next_month)
+        ].copy()
+        labeled_current = dataset.loc[
             (dataset["date"] >= batch_start)
             & (dataset["date"] < next_month)
         ].copy()
@@ -328,14 +422,16 @@ def monitor_monthly():
         )
 
         # Only evaluate outcomes mature by the end of the batch.
-        evaluation = current.loc[
-            current["date"] + horizon < next_month
+        evaluation = labeled_current.loc[
+            labeled_current["date"] + horizon < next_month
         ].copy()
+        report["eventually_labeled_rows"] = len(labeled_current)
+        report["unlabeled_rows"] = len(current) - len(labeled_current)
 
         report["batch"] = str(month)
         report["evaluation_rows"] = len(evaluation)
         report["label_cutoff"] = str(
-            (next_month - horizon).date()
+            (next_month - horizon - pd.Timedelta(days=1)).date()
         )
         report["decision"] = "wait"
         report["promotion_decision"] = "retain_champion"
@@ -413,13 +509,10 @@ def monitor_monthly():
                 - metrics["champion"]["f1"]
             )
 
-            conditions = {
-                "minimum_recall_met": bool(
-                    candidate_recall >= RULES["promotion"]["minimum_recall"]
-                ),
-                "f1_improved": bool(improvement > 0),
-                "positive_confidence_interval": bool(lower > 0)
-            }
+            conditions = promotion_conditions(
+                candidate_recall, improvement, lower, upper,
+                RULES["promotion"]["minimum_recall"]
+            )
 
             eligible = all(conditions.values())
 
@@ -465,8 +558,9 @@ def monitor_monthly():
     output = OUTPUT.parent / "monthly_monitoring.json"
     output.parent.mkdir(parents=True, exist_ok=True)
 
-    output.write_text(json.dumps({
+    result = {
         "analysis_type": "chronological_retrospective_replay",
+        "policy_sha256": hashlib.sha256((ROOT / "rules.yaml").read_bytes()).hexdigest(),
         "initial_replay_champion": champion_metadata,
         "reference_period": "Initial historical training partition",
         "historical_precommit_verified": False,
@@ -475,14 +569,16 @@ def monitor_monthly():
         "limitation": (
             "Retrospective simulation using the fully ingested dataset. "
             "Training and calibration labels respect simulated date cutoffs. "
-            "Only label-eligible features are monitored. "
+            "All cleaned telemetry is monitored, including rows without mature labels. "
             "Preprocessing and model choices were developed retrospectively. "
             "No live historical deployment or independent prospective "
             "validation is claimed."
         ),
         "original_validation_challenger_comparison": validation_challengers,
         "months": reports
-    }, indent=4) + "\n")
+    }
+    log_monthly_evidence(result)
+    output.write_text(json.dumps(result, indent=4, allow_nan=False) + "\n")
 
     print("CHRONOLOGICAL MONTHLY MONITORING COMPLETED")
 

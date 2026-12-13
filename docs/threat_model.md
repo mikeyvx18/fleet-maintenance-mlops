@@ -71,7 +71,7 @@ is not claimed as implemented.
 
 Monitoring and promotion thresholds are defined in rules.yaml.
 
-Both challengers failed the retrospective promotion gate.
+Both validation challengers and all six monthly replay challengers failed the promotion gate.
 Logistic Regression remains the approved champion.
 
 DVC supports local dataset rollback. API authentication,

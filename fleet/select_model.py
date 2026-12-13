@@ -6,6 +6,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from fleet.promotion import promotion_conditions
+
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 REPORT_DIR = PROJECT_DIR / "artifacts" / "reports"
@@ -209,16 +211,11 @@ def main():
     if not np.isclose(candidate_f1, selection["f1"]):
         raise ValueError("Candidate F1 does not match selection results.")
 
-    conditions = {
-        "minimum_recall_met":
-            selection["recall"] >= minimum_recall,
-        "baseline_f1_improved":
-            improvement > 0,
-        "positive_confidence_interval":
-            lower > 0,
-        "test_data_excluded":
-            selection["test_data_used"] is False
-    }
+    conditions = promotion_conditions(
+        selection["recall"], improvement, lower, upper, minimum_recall
+    )
+    conditions["baseline_f1_improved"] = conditions.pop("f1_improved")
+    conditions["test_data_excluded"] = selection["test_data_used"] is False
 
     eligible = all(conditions.values())
 

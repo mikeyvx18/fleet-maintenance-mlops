@@ -1,0 +1,34 @@
+{
+  "verification_kind": "isolated clone with existing validated Python environment and copied course data",
+  "verification_date": "2026-12-12",
+  "pipeline_stages_passed": 14,
+  "pipeline_stages_total": 14,
+  "pipeline_elapsed_seconds": 179.09,
+  "tests_passed": 66,
+  "tests_failed": 0,
+  "test_elapsed_seconds": 6.63,
+  "nonfatal_test_warnings": 3,
+  "registration_run_id": "ba4cb87d004240a298177f1adc4b7fce",
+  "monthly_parent_run_id": "a90a272047ba4551b2ea8aac0de64b4a",
+  "monthly_child_run_ids": {
+    "2025-07": "e21679743d2f4cc7ba084adffee25cdb",
+    "2025-08": "26baf60de8e5461b803fb7d548f06faa",
+    "2025-09": "51166b25ca244d2ca9e19dd4e409d1a3",
+    "2025-10": "5a0fd6baafe54ab79d4538175a5a73ba",
+    "2025-11": "6305298734ba4796b54a693bba5014b1",
+    "2025-12": "e215b85af30c411d9a60cfb3d832c067"
+  },
+  "policy_sha256": "ccb147ab49f57489cd6853d61ef32acda97bb842d4c5174bfa4b4b0bdb3e07dc",
+  "historical_precommit_verified": false,
+  "source_sha256": {
+    "fleet/features.py": "a93941ef49f6d27936addd8bfd699153298430ec5fcca49c99b3c5ea00a18403",
+    "fleet/monitoring.py": "d8bc488ef368c781dc5af863dd87ae553116854242ad69b4a9e64008cc1955e2",
+    "fleet/select_model.py": "a58485e40e8472a86061c17d1d84a88c5277c5a52342d37e11acb6c7aabf3c39",
+    "fleet/promotion.py": "acf9df97ab360efdbc07b84492cdd49fd46f1932a316daab936e1ec8927fe1bb",
+    "tests/test_decision_integrity.py": "67526fb213b7a2ad3c5f5759d1832dd3b31270cd061444a33e571573e215bc42",
+    "tests/test_policy_monitoring.py": "55e09b3f0c547c87a0dd438c4fa22f050f7746ae3f73679694d968d4dc858eea",
+    "tests/test_temporal_integrity.py": "fa797c6971681c0648a1ff0bd51756b73b9d097c8003cc0b29c529ba82141f03",
+    "rules.yaml": "ccb147ab49f57489cd6853d61ef32acda97bb842d4c5174bfa4b4b0bdb3e07dc"
+  },
+  "provenance": "Pipeline timing and test totals transcribed from the operator terminal verification; source equality and completed local MLflow run metadata checked by the documentation synchronization script."
+}

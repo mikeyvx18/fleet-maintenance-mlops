@@ -3,7 +3,7 @@
 ## Model
 - Champion: Logistic Regression.
 - Registered model: FleetMaintenanceModel.
-- Local registered version: 2.
+- Local registered version: 1 in the upgraded verification registry (original registry: 2).
 - Prediction horizon: 14 days.
 - Decision threshold: 0.5010293000922861.
 - Input features: 16.
@@ -61,11 +61,9 @@ Predictions require qualified human review.
 - Missing-rate increase: 5 percentage points.
 - Alert-rate change: 10 percentage points.
 
-Both challengers failed the promotion gate.
-Logistic Regression was retained.
+Both initial validation challengers and all six monthly replay challengers failed the promotion gate. Logistic Regression was retained. Monitoring covers all cleaned telemetry; evaluation uses mature labels only. Monthly decisions and policy checksum are logged in MLflow.
 
 Monitoring and promotion rules were documented
-retrospectively. No live historical monitoring or
-monthly retraining is claimed.
+retrospectively. The retrospective replay trains monthly challengers but does not claim live historical operation or automatic deployment.
 
 See [rules](../rules.yaml) and [threat model](threat_model.md).

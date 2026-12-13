@@ -6,7 +6,7 @@ A local MLOps system that identifies vehicle-days with elevated risk of an unpla
 
 The data is synthetic fleet data supplied by the course. Results are not evidence of performance on real vehicles.
 
-**Champion:** Logistic Regression · **Test recall:** 83.24% · **Test F1:** 0.4919 · **Pipeline:** 14 stages · **Tests:** 24 passed
+**Champion:** Logistic Regression · **Test recall:** 83.24% · **Test F1:** 0.4919 · **Pipeline:** 14 stages · **Tests:** 66 passed
 
 [Model card](docs/MODEL_CARD.md) | [Threat model](docs/threat_model.md) | [Decision rules](rules.yaml) | [Published evidence](reports/) | [GitHub Actions](https://github.com/mikeyvx18/fleet-maintenance-mlops/actions)
 
@@ -47,7 +47,7 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-The `final` tag identifies the version intended for grading. The underlying implementation was verified at `bb666d9`; subsequent changes are documentation and published evaluation evidence only. Dependencies are pinned in [requirements.txt](requirements.txt).
+The `final` tag identifies the version intended for grading. The original implementation was verified at `bb666d9`. The requirements 5 and 9 upgrade was subsequently verified end to end; see [upgrade verification](reports/upgrade_verification.json). Dependencies are pinned in [requirements.txt](requirements.txt).
 
 ### 1.2 Obtain the course data
 
@@ -68,7 +68,7 @@ python scripts/run_pipeline.py --approve-initial
 
 The flag explicitly authorizes the initial champion if it meets the promotion conditions. The pipeline verifies DVC data, cleans records, constructs labels and features, trains models, evaluates and registers the champion, and generates monitoring reports. It stops on any failed stage.
 
-Expected: `END-TO-END PIPELINE COMPLETED`. The final implementation passed all 14 stages in 182.13 seconds during the isolated local verification on December 12, 2026. Timing varies by machine. This check reused a previously validated Python environment and local copies of the course data. A separate earlier dedicated-repository clone completed in 87.98 seconds before the expanded monthly replay.
+Expected: `END-TO-END PIPELINE COMPLETED`. The upgraded implementation passed all 14 stages in 179.09 seconds during isolated local verification on December 12, 2026 ([verification evidence](reports/upgrade_verification.json)). Timing varies by machine. This check reused a previously validated Python environment and local copies of the course data. A separate earlier dedicated-repository clone completed in 87.98 seconds before the expanded monthly replay.
 
 **Repeat runs:** the initial-training script refuses to overwrite an existing deployment configuration. Use a new clone for a full repeat demonstration; do not delete an existing registry or deployment.
 
@@ -80,7 +80,7 @@ After pipeline registration:
 python -m pytest tests/ -q
 ```
 
-Expected: `24 passed`. The final local run completed in 3.50 seconds, with three nonfatal dependency warnings.
+Expected: `66 passed`. The upgraded local run completed in 6.63 seconds, with three nonfatal dependency warnings. See [verification evidence](reports/upgrade_verification.json).
 
 ### 1.5 Serve the model
 
@@ -211,7 +211,7 @@ The course supplied a vehicle master, daily telemetry and planned/unplanned repa
 | January–June repair records | 529 |
 | July–December repair records | 628 |
 | Cleaned repair records | 1,157 |
-| Unlabeled recent telemetry excluded | 1,924 |
+| Recent telemetry excluded from training labels, retained for monitoring | 1,924 |
 | Labeled vehicle-days | 49,386 |
 | Positive labels | 6,415 (12.99%) |
 | Negative labels | 42,971 |
@@ -329,7 +329,7 @@ Random seed 42 is used for the trained classifiers and bootstrap. The tree model
 
 ### Threshold and promotion policy
 
-The [decision policy](rules.yaml) selects the highest validation F1 subject to recall ≥ 70%. Promotion requires improved F1, a positive lower bound of the paired 95% F1-gain interval, and human approval. The comparison resamples whole vehicles 2,000 times because observations from the same vehicle are correlated. Automatic promotion is disabled.
+The [decision policy](rules.yaml) selects the highest validation F1 subject to recall ≥ 70%. Promotion requires improved F1, a positive lower bound of the paired 95% F1-gain interval, and human approval. The comparison resamples whole vehicles 2,000 times because observations from the same vehicle are correlated. Automatic promotion is disabled. The shared numerical gate in [fleet/promotion.py](fleet/promotion.py) rejects non-finite or invalid confidence-interval evidence and is used by initial selection and monthly challenger decisions. Eligibility is not deployment approval.
 
 F1 balances precision and recall, while the recall floor explicitly prioritizes catching failures. The unconstrained best F1 thresholds missed too many positives for this policy. The bootstrap samples vehicle IDs with replacement and keeps each sampled vehicle's rows together; the same sampled rows are scored by both models. All 2,000 validation replicates were valid. A positive point estimate alone is insufficient for promotion.
 
@@ -406,31 +406,31 @@ All five were generated by `python -m fleet.plot_evaluation` in the verified 14-
 
 The aggregate check compares the registered model's training and test features. Its alert rate rose from 34.37% to 47.38% (+13.01 percentage points); daily distance, cargo load and ambient temperature also triggered alerts. Reproduce via `python -m fleet.monitoring`.
 
-Monthly replay uses a separate historical Logistic Regression champion trained Jan 1–May 3, calibrated May 18–Jun 16, and fixed at threshold 0.4924461. On a drift alert it evaluates a fresh HistGradientBoosting challenger trained/calibrated with data available before the corresponding month; both score the same mature-label monthly subset. This does not change the deployed champion.
+Monthly replay uses a separate historical Logistic Regression champion trained Jan 1–May 3, calibrated May 18–Jun 16, and fixed at threshold 0.4924461. On a drift alert it evaluates a fresh HistGradientBoosting challenger trained/calibrated with data available before the corresponding month; both score the same mature-label monthly subset. This does not change the deployed champion. The replay monitors every cleaned telemetry row, including recent rows without mature outcomes. The same point-in-time feature-cleaning function is used for labeled training data and monitoring, and the overlap is checked for feature equality.
 
 Alerts: KS statistic ≥ 0.20, missing-value rate increase ≥ 5 percentage points, or absolute prediction alert-rate change ≥ 10 percentage points. Entirely missing feature distributions also trigger review.
 
 The KS statistic measures the maximum difference between two empirical cumulative distributions (0 means no measured difference; values nearer 1 indicate larger differences). It is a distribution-change alert, not a direct measure of accuracy loss. The replay reference is 17,448 historical training rows and its reference alert rate is 36.28%; this is different from the aggregate check's reference.
 
-| Month | Monitored rows | Mature evaluation rows | Feature alerts (KS statistic) | Alert rate | Change vs ref. (pp) |
-|---|---:|---:|---|---:|---:|
-| Jul | 4,453 | 2,480 | Engine temp 0.428; ambient temp 0.785 | 30.36% | -5.92 |
-| Aug | 4,211 | 2,238 | Engine temp 0.390; ambient temp 0.757 | 28.45% | -7.84 |
-| Sep | 4,320 | 2,336 | Engine temp 0.357; ambient temp 0.634 | 37.36% | +1.08 |
-| Oct | 4,370 | 2,421 | Engine temp 0.218; ambient temp 0.399 | 36.29% | +0.01 |
-| Nov | 4,028 | 2,097 | Distance 0.224; engine hours 0.203; cargo 0.358 | 46.65% | +10.36 |
-| Dec | 2,447 | 2,447 | Distance 0.220; cargo 0.350 | 48.14% | +11.86 |
+| Month | Monitored rows | Unlabeled rows | Mature evaluation rows | Feature alerts (KS statistic) | Alert rate | Change vs ref. (pp) |
+|---|---:|---:|---:|---|---:|---:|
+| 2025-07 | 4,453 | 0 | 2,480 | Engine temp 0.428; Ambient temp 0.785 | 30.36% | -5.92 |
+| 2025-08 | 4,211 | 0 | 2,238 | Engine temp 0.390; Ambient temp 0.757 | 28.45% | -7.84 |
+| 2025-09 | 4,320 | 0 | 2,336 | Engine temp 0.357; Ambient temp 0.634 | 37.36% | +1.08 |
+| 2025-10 | 4,370 | 0 | 2,421 | Engine temp 0.218; Ambient temp 0.399 | 36.29% | +0.01 |
+| 2025-11 | 4,028 | 0 | 2,097 | Distance 0.224; Engine hours 0.203; Cargo 0.358 | 46.65% | +10.36 |
+| 2025-12 | 4,371 | 1,924 | 2,447 | Distance 0.213; Cargo 0.356 | 47.43% | +11.14 |
 
-November and December additionally trigger the alert-rate rule. The monitored count is not the number of mature evaluation rows: only rows with known outcomes by the simulated month-end are used for model comparison. All months are from the successfully ingested and cleaned combined dataset; independent historical validation statuses were not logged.
+November and December additionally trigger the alert-rate rule. Monitoring counts include all cleaned telemetry. Evaluation uses only rows with outcomes mature by the simulated month-end. December includes 4,371 monitored rows, of which 1,924 have no complete outcome window and 2,447 are eligible for evaluation. All months are from the successfully ingested and cleaned combined dataset; independent historical validation statuses were not logged.
 
 | Month | Champion F1 | Candidate F1 | Candidate recall | F1 gain | 95% CI of gain | Decision |
 |---|---:|---:|---:|---:|---|---|
-| Jul | 0.4278 | 0.3533 | 72.19% | -0.0744 | [-0.1177, -0.0330] | Retrain; retain |
-| Aug | 0.3986 | 0.3091 | 71.19% | -0.0895 | [-0.1249, -0.0532] | Retrain; retain |
-| Sep | 0.3410 | 0.3299 | 72.63% | -0.0111 | [-0.0395, 0.0177] | Retrain; retain |
-| Oct | 0.4191 | 0.4087 | 71.88% | -0.0103 | [-0.0360, 0.0144] | Retrain; retain |
-| Nov | 0.4453 | 0.4526 | 80.39% | +0.0073 | [-0.0154, 0.0294] | Retrain; retain |
-| Dec | 0.4896 | 0.5109 | 74.26% | +0.0213 | [-0.0047, 0.0477] | Retrain; retain |
+| 2025-07 | 0.4278 | 0.3533 | 72.19% | -0.0744 | [-0.1177, -0.0330] | Retrain; retain |
+| 2025-08 | 0.3986 | 0.3091 | 71.19% | -0.0895 | [-0.1249, -0.0532] | Retrain; retain |
+| 2025-09 | 0.3410 | 0.3299 | 72.63% | -0.0111 | [-0.0395, 0.0177] | Retrain; retain |
+| 2025-10 | 0.4191 | 0.4087 | 71.88% | -0.0103 | [-0.0360, 0.0144] | Retrain; retain |
+| 2025-11 | 0.4453 | 0.4526 | 80.39% | +0.0073 | [-0.0154, 0.0294] | Retrain; retain |
+| 2025-12 | 0.4896 | 0.5109 | 74.26% | +0.0213 | [-0.0047, 0.0477] | Retrain; retain |
 
 All candidates met the recall floor. July and August candidates were worse with entirely negative gain intervals. September and October had negative point gains and intervals spanning zero. November and December had positive point gains, but the lower confidence bounds remained negative. No candidate passed all three conditions.
 
@@ -451,13 +451,13 @@ Source: `artifacts/processed/features_dataset.csv` (aggregate statistics only). 
 
 Interpretation: the temperature distribution changes dominate July–October and are consistent with seasonality, which is not explicitly removed in this implementation. November and December show a different pattern involving vehicle utilization and cargo load, together with a higher alert rate. Drift alone does not demonstrate that retraining improves the champion. The policy is to wait when no drift triggers, investigate/retrain a challenger when drift triggers, and stop/fix invalid data before training; these six replay months all triggered retraining and none qualified for promotion.
 
-November and December candidates improved observed F1 but their confidence intervals crossed zero. All six candidates were rejected by the promotion gate. The July–October temperature alerts may reflect seasonal effects rather than model degradation. December monitoring covers only available label-eligible features, not every raw December observation.
+November and December candidates improved observed F1 but their confidence intervals crossed zero. All six candidates were rejected by the promotion gate. The July–October temperature alerts may reflect seasonal effects rather than model degradation. December monitoring now covers all cleaned observations; the descriptive workload medians above still refer specifically to label-eligible features.
 
-[Monthly report with feature KS values, mature evaluation row counts, training/calibration dates and promotion conditions](reports/monthly_monitoring.json). This is a retrospective simulation over fully ingested data, not a record of live historical deployment or independent prospective validation. Replay results are not used to replace the final registered model.
+[Monthly report with feature KS values, mature evaluation row counts, training/calibration dates and promotion conditions](reports/monthly_monitoring.json). This is a retrospective simulation over fully ingested data, not a record of live historical deployment or independent prospective validation. Replay results are not used to replace the final registered model. Each replay is logged in MLflow as one parent run with six nested monthly runs; the report records their IDs, metrics, decisions and the SHA-256 checksum of the actual rule file. This checksum verifies the policy used in this run, not its historical commitment date.
 
 ## 6. MLflow, serving and performance
 
-Experiment: `fleet-maintenance-final-project`. Registered model: `FleetMaintenanceModel`. The original local registry produced version 2; the final isolated verification created version 1 in a separate registry (run `04d9c53afe6d4a1c951d12b553b156ae`). The actual served version and threshold come from the local `artifacts/reports/deployment_config.json`. MLflow tracks fitted models, validation selection, test metrics, policy and statistical evidence; the local registry version is not a Git version. Open the MLflow UI using Section 1.6, inspect the experiment run, then the registered model and its champion alias. The API loads the configured registered version instead of training at startup. [Original registration evidence](reports/validation/registration_summary.json).
+Experiment: `fleet-maintenance-final-project`. Registered model: `FleetMaintenanceModel`. The original local registry produced version 2; the upgraded isolated verification created version 1 in a separate registry (run `ba4cb87d004240a298177f1adc4b7fce`). The actual served version and threshold come from the local `artifacts/reports/deployment_config.json`. MLflow tracks fitted models, validation selection, test metrics, policy and statistical evidence; the local registry version is not a Git version. Open the MLflow UI using Section 1.6, inspect the experiment run, then the registered model and its champion alias. The API loads the configured registered version instead of training at startup. [Original registration evidence](reports/validation/registration_summary.json) · [Upgraded registration evidence](reports/validation/upgrade_registration_summary.json).
 
 | Endpoint | Function |
 |---|---|
@@ -514,6 +514,9 @@ Eight concurrent clients provided the highest observed throughput within budget 
 | Data (8) | [test_ingestion.py](tests/test_ingestion.py) | Schema, duplicate and format handling, temperature conversion |
 | Model (8) | [test_model.py](tests/test_model.py) | Fitted model and preprocessing behavior |
 | API (8) | [test_api.py](tests/test_api.py) | Authentication, inputs, missing values, single and batch predictions |
+| Temporal integrity (9) | [test_temporal_integrity.py](tests/test_temporal_integrity.py) | Label boundaries, mature outcomes, vehicle isolation and future-feature mutation |
+| Decision integrity (10) | [test_decision_integrity.py](tests/test_decision_integrity.py) | Initial approval and rejection, recall, confidence bounds and chronological partitions |
+| Policy and monitoring (23) | [test_policy_monitoring.py](tests/test_policy_monitoring.py) | Shared gate, boundary conditions, monitoring population, monthly decisions and MLflow logging |
 
 CI installs dependencies, registers a synthetic fixture model and runs the tests. It does not download the raw course data or verify the complete actual-data training pipeline. The isolated local actual-data run provides separate end-to-end evidence. [Workflow](.github/workflows/fleet-project-ci.yml).
 
@@ -540,7 +543,7 @@ See the [model card](docs/MODEL_CARD.md) and [threat model](docs/threat_model.md
 | API caller trust | Caller supplies engineered features; the service does not reconstruct telemetry history. |
 | Security | Local shared key and plain HTTP only; no production TLS, per-user identity or comprehensive security scan. Never expose the demo directly on a public network. |
 | Privacy and fairness | Driver identity is excluded; never use the model to judge individual drivers. Subgroup fairness and feature importance have not been quantified. |
-| Test coverage | CI uses synthetic fixtures; a separate local actual-data run verifies the full pipeline. Dedicated future-data mutation and label-boundary unit tests are not included. |
+| Test coverage | CI uses synthetic fixtures; a separate local actual-data run verifies the full pipeline. Dedicated future-feature mutation, label-boundary and promotion/monitoring tests now pass locally. CI still uses synthetic fixtures. |
 | Reproducibility | The isolated verification reused a validated Python environment and course-data copy; performance on another machine has not been established. |
 
 The appropriate use is educational maintenance prioritization with human oversight, not automatic repair decisions, driver performance evaluation or safety certification.
@@ -553,4 +556,4 @@ ChatGPT assisted with implementation, debugging, repository organization, testin
 
 The live demonstration follows Section 1: run the pipeline, inspect validation and registration evidence, demonstrate authenticated serving, then explain the monthly drift and promotion decisions, tests, load-test results and limitations. No separate presentation file has yet been published.
 
-The project was originally developed in [mikeyvx18/mikeyvx18-mlops-course](https://github.com/mikeyvx18/mikeyvx18-mlops-course), then migrated from commit `a0aa44d` into this focused repository. Historical development and CI evidence remain available there. The implementation was verified at commit `bb666d9`. Subsequent documentation changes do not modify the training or serving implementation.
+The project was originally developed in [mikeyvx18/mikeyvx18-mlops-course](https://github.com/mikeyvx18/mikeyvx18-mlops-course), then migrated from commit `a0aa44d` into this focused repository. Historical development and CI evidence remain available there. The original implementation was verified at commit `bb666d9`. The subsequent requirements 5 and 9 upgrade adds shared promotion validation, full cleaned-telemetry monitoring and monthly MLflow evidence. The verified final test metrics are unchanged; the historical rule-timing limitation remains.

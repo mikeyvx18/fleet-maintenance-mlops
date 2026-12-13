@@ -21,11 +21,11 @@ SENTINEL_COLUMNS = [
 ]
 
 
-def build_features():
-    df = pd.read_csv(INPUT_PATH, parse_dates=["date"])
+def clean_feature_values(frame):
+    """Apply the same point-in-time cleaning to labeled and unlabeled telemetry."""
+    df = frame.copy()
+    df["date"] = pd.to_datetime(df["date"], errors="raise")
     df = df.sort_values(["vehicle_id", "date"]).reset_index(drop=True)
-
-    original_rows = len(df)
 
     # Record invalid daily-distance values.
     negative_km = df["km_today"] < 0
@@ -60,6 +60,19 @@ def build_features():
     # Do not allow impossible negative service ages.
     invalid_service_age = df["service_age_days"] < 0
     df.loc[invalid_service_age, "service_age_days"] = np.nan
+
+    return df, {
+        "odometer_decreases_over_1000_km_set_missing": int(odometer_anomaly.sum()),
+        "negative_daily_distance_set_missing": int(negative_km.sum()),
+        "daily_distance_over_1000_km_set_missing": int(excessive_km.sum()),
+        "sentinel_values_set_missing": sentinel_counts,
+        "invalid_service_age_set_missing": int(invalid_service_age.sum()),
+    }
+
+
+def build_features():
+    df, counts = clean_feature_values(pd.read_csv(INPUT_PATH, parse_dates=["date"]))
+    original_rows = len(df)
 
     # Build a separate modeling dataset.
     excluded_columns = [
@@ -103,11 +116,7 @@ def build_features():
         "rows_before": int(original_rows),
         "rows_after": int(len(output)),
         "rows_removed": int(original_rows - len(output)),
-        "odometer_decreases_over_1000_km_set_missing": int(odometer_anomaly.sum()),
-        "negative_daily_distance_set_missing": int(negative_km.sum()),
-        "daily_distance_over_1000_km_set_missing": int(excessive_km.sum()),
-        "sentinel_values_set_missing": sentinel_counts,
-        "invalid_service_age_set_missing": int(invalid_service_age.sum()),
+        **counts,
         "service_age_feature_created": True,
         "excluded_from_model_features": excluded_columns,
         "target_column": TARGET,
@@ -135,11 +144,11 @@ def build_features():
     print("Input rows:", original_rows)
     print("Output rows:", len(output))
     print("Rows removed:", original_rows - len(output))
-    print("Odometer decreases over 1,000 km set missing:", int(odometer_anomaly.sum()))
-    print("Negative daily distances set missing:", int(negative_km.sum()))
-    print("Daily distances over 1,000 km set missing:", int(excessive_km.sum()))
-    print("Sentinel values set missing:", sentinel_counts)
-    print("Invalid service ages set missing:", int(invalid_service_age.sum()))
+    print("Odometer decreases over 1,000 km set missing:", counts["odometer_decreases_over_1000_km_set_missing"])
+    print("Negative daily distances set missing:", counts["negative_daily_distance_set_missing"])
+    print("Daily distances over 1,000 km set missing:", counts["daily_distance_over_1000_km_set_missing"])
+    print("Sentinel values set missing:", counts["sentinel_values_set_missing"])
+    print("Invalid service ages set missing:", counts["invalid_service_age_set_missing"])
     print("Feature count:", len(X.columns))
     print("Target:", TARGET)
     print("Output:", OUTPUT_PATH)
